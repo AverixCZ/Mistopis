@@ -318,7 +318,8 @@ bool MistopisApp::load_maps() {
         Region r = static_cast<Region>(i);
         fs::path p = fs::path(assets_dir_) / "maps" / region_map_filename(r);
         gtk3::GError* err = nullptr;
-        gtk3::GdkPixbuf* pb = api_.gdk_pixbuf_new_from_file(p.c_str(), &err);
+        const std::string path_str = p.string();
+        gtk3::GdkPixbuf* pb = api_.gdk_pixbuf_new_from_file(path_str.c_str(), &err);
         if (!pb) {
             std::cerr << "Chyba při načítání mapy " << p << ": "
                       << (err && err->message ? err->message : "neznámá chyba") << "\n";

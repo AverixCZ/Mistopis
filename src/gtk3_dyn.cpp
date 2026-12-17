@@ -1,12 +1,51 @@
 #include "gtk3_dyn.hpp"
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
 #include <dlfcn.h>
+#endif
 
 namespace gtk3 {
 
 namespace {
 
+#ifdef _WIN32
+using LibHandle = HMODULE;
+
+LibHandle open_lib(const char* name, const char** err_msg) {
+    LibHandle h = LoadLibraryA(name);
+    if (!h && err_msg && !*err_msg) {
+        *err_msg = name;
+    }
+    return h;
+}
+
 template <typename Fn>
-bool load_sym(void* lib, const char* name, Fn& out, const char** err_msg) {
+bool load_sym(LibHandle lib, const char* name, Fn& out, const char** err_msg) {
+    FARPROC sym = GetProcAddress(lib, name);
+    if (!sym) {
+        if (err_msg) *err_msg = name;
+        return false;
+    }
+    out = reinterpret_cast<Fn>(sym);
+    return true;
+}
+#else
+using LibHandle = void*;
+
+LibHandle open_lib(const char* name, const char** err_msg) {
+    LibHandle h = dlopen(name, RTLD_NOW | RTLD_GLOBAL);
+    if (!h && err_msg && !*err_msg) {
+        *err_msg = dlerror();
+    }
+    return h;
+}
+
+template <typename Fn>
+bool load_sym(LibHandle lib, const char* name, Fn& out, const char** err_msg) {
     void* sym = dlsym(lib, name);
     if (!sym) {
         if (err_msg) *err_msg = name;
@@ -15,21 +54,33 @@ bool load_sym(void* lib, const char* name, Fn& out, const char** err_msg) {
     out = reinterpret_cast<Fn>(sym);
     return true;
 }
+#endif
 
 } // namespace
 
 bool load_api(Api& a, const char** err_msg) {
-    void* lib_gtk        = dlopen("libgtk-3.so.0", RTLD_NOW | RTLD_GLOBAL);
-    void* lib_gdk        = dlopen("libgdk-3.so.0", RTLD_NOW | RTLD_GLOBAL);
-    void* lib_pixbuf     = dlopen("libgdk_pixbuf-2.0.so.0", RTLD_NOW | RTLD_GLOBAL);
-    void* lib_gobj       = dlopen("libgobject-2.0.so.0", RTLD_NOW | RTLD_GLOBAL);
-    void* lib_glib       = dlopen("libglib-2.0.so.0", RTLD_NOW | RTLD_GLOBAL);
-    void* lib_cairo      = dlopen("libcairo.so.2", RTLD_NOW | RTLD_GLOBAL);
-    void* lib_pango      = dlopen("libpango-1.0.so.0", RTLD_NOW | RTLD_GLOBAL);
-    void* lib_pangocairo = dlopen("libpangocairo-1.0.so.0", RTLD_NOW | RTLD_GLOBAL);
+    if (err_msg) *err_msg = nullptr;
+#ifdef _WIN32
+    LibHandle lib_gtk        = open_lib("libgtk-3-0.dll", err_msg);
+    LibHandle lib_gdk        = open_lib("libgdk-3-0.dll", err_msg);
+    LibHandle lib_pixbuf     = open_lib("libgdk_pixbuf-2.0-0.dll", err_msg);
+    LibHandle lib_gobj       = open_lib("libgobject-2.0-0.dll", err_msg);
+    LibHandle lib_glib       = open_lib("libglib-2.0-0.dll", err_msg);
+    LibHandle lib_cairo      = open_lib("libcairo-2.dll", err_msg);
+    LibHandle lib_pango      = open_lib("libpango-1.0-0.dll", err_msg);
+    LibHandle lib_pangocairo = open_lib("libpangocairo-1.0-0.dll", err_msg);
+#else
+    LibHandle lib_gtk        = open_lib("libgtk-3.so.0", err_msg);
+    LibHandle lib_gdk        = open_lib("libgdk-3.so.0", err_msg);
+    LibHandle lib_pixbuf     = open_lib("libgdk_pixbuf-2.0.so.0", err_msg);
+    LibHandle lib_gobj       = open_lib("libgobject-2.0.so.0", err_msg);
+    LibHandle lib_glib       = open_lib("libglib-2.0.so.0", err_msg);
+    LibHandle lib_cairo      = open_lib("libcairo.so.2", err_msg);
+    LibHandle lib_pango      = open_lib("libpango-1.0.so.0", err_msg);
+    LibHandle lib_pangocairo = open_lib("libpangocairo-1.0.so.0", err_msg);
+#endif
 
     if (!lib_gtk || !lib_gdk || !lib_pixbuf || !lib_gobj || !lib_glib || !lib_cairo || !lib_pango || !lib_pangocairo) {
-        if (err_msg) *err_msg = dlerror();
         return false;
     }
 

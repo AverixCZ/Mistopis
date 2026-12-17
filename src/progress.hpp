@@ -57,15 +57,41 @@ public:
                std::to_string(static_cast<int>(c)) + "|" + name;
     }
 
+    static std::string get_env_var(const char* name) {
+#ifdef _MSC_VER
+        char* buf = nullptr;
+        size_t len = 0;
+        if (_dupenv_s(&buf, &len, name) == 0 && buf != nullptr) {
+            std::string res(buf);
+            std::free(buf);
+            return res;
+        }
+        return {};
+#else
+        const char* val = std::getenv(name);
+        return val ? std::string(val) : std::string{};
+#endif
+    }
+
     static std::filesystem::path default_path() {
         namespace fs = std::filesystem;
-        const char* xdg = std::getenv("XDG_DATA_HOME");
+        std::string xdg = get_env_var("XDG_DATA_HOME");
         fs::path base;
-        if (xdg && xdg[0] != '\0') {
+        if (!xdg.empty()) {
             base = fs::path(xdg);
         } else {
-            const char* home = std::getenv("HOME");
-            base = home && home[0] != '\0' ? fs::path(home) / ".local" / "share" : fs::current_path();
+#ifdef _WIN32
+            std::string appdata = get_env_var("APPDATA");
+            if (!appdata.empty()) {
+                base = fs::path(appdata);
+            } else {
+                std::string home = get_env_var("USERPROFILE");
+                base = !home.empty() ? fs::path(home) : fs::current_path();
+            }
+#else
+            std::string home = get_env_var("HOME");
+            base = !home.empty() ? fs::path(home) / ".local" / "share" : fs::current_path();
+#endif
         }
         return base / "mistopis" / "progress.tsv";
     }
