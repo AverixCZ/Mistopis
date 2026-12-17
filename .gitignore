@@ -1,0 +1,25 @@
+# Build directories
+/build/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+*.ninja
+.ninja_*
+
+# Compiled binaries and object files
+*.o
+*.obj
+*.a
+*.so
+*.out
+Mistopis
+
+# IDE & editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
