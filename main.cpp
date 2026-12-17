@@ -1,0 +1,65 @@
+#include "src/app.hpp"
+#include "src/gtk3_dyn.hpp"
+
+#include <filesystem>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::string find_assets_dir(const char* argv0) {
+    namespace fs = std::filesystem;
+    std::vector<fs::path> candidates;
+
+    if (argv0 && argv0[0] != '\0') {
+        std::error_code ec;
+        fs::path exe_dir = fs::weakly_canonical(argv0, ec).parent_path();
+        if (!exe_dir.empty()) {
+            candidates.push_back(exe_dir / "assets");
+            candidates.push_back(exe_dir.parent_path() / "assets");
+        }
+    }
+    candidates.push_back(fs::current_path() / "assets");
+#ifdef MISTOPIS_ASSETS_DIR
+    candidates.push_back(fs::path(MISTOPIS_ASSETS_DIR));
+#endif
+
+    for (const auto& dir : candidates) {
+        std::error_code ec;
+        if (fs::exists(dir / "maps" / "cr.jpg", ec) &&
+            fs::exists(dir / "maps" / "evropa.jpg", ec) &&
+            fs::exists(dir / "maps" / "svet.jpg", ec)) {
+            return dir.string();
+        }
+    }
+    return {};
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    gtk3::Api api{};
+    const char* err = nullptr;
+    if (!gtk3::load_api(api, &err)) {
+        std::cerr << "Nepodařilo se načíst knihovny GTK3/Cairo: "
+                  << (err ? err : "neznámá chyba") << "\n";
+        return 1;
+    }
+
+    api.gtk_init(&argc, &argv);
+
+    std::string assets_dir = find_assets_dir(argc > 0 ? argv[0] : nullptr);
+    if (assets_dir.empty()) {
+        std::cerr << "Nepodařilo se najít složku assets/maps/ s mapami (cr.jpg, evropa.jpg, svet.jpg).\n";
+        return 1;
+    }
+
+    mistopis::MistopisApp app(api, assets_dir);
+    if (!app.init()) {
+        return 1;
+    }
+
+    app.run();
+    return 0;
+}

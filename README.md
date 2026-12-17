@@ -1,0 +1,67 @@
+# Místopis — Interaktivní procvičování slepé mapy (C++)
+
+Desktopová aplikace napsaná v **C++23** pro procvičování českého, evropského a světového místopisu na slepých mapách. Aplikace zobrazí název geografického pojmu a uživatel klikne na místo, kde se pojem na slepé mapě nachází.
+
+## Funkce
+
+- **3 části (mapy)** — celkem **1 189 geografických pojmů**:
+  - **Česká republika** (274 pojmů): města, orografie, řeky, ostatní hydrosféra, ostatní pojmy
+  - **Evropa** (346 pojmů): státy a regiony, města, orografie, řeky, ostatní hydrosféra, ostatní pojmy
+  - **Svět** (569 pojmů): státy a regiony, města, orografie, řeky, ostatní hydrosféra, ostatní pojmy
+- **Filtry kategorií**: možnost libovolně kombinovat kategorie (*Města*, *Řeky*, *Orografie*, *Státy a regiony*, *Ostatní hydrosféra*, *Ostatní pojmy*) včetně rychlých tlačítek *Vybrat vše / Zrušit vše*.
+- **Liniové objekty (řeky a pohoří)**: u řek a protáhlých pohoří stačí kliknout kamkoliv podél jejich průběhu — vzdálenost se počítá k nejbližšímu bodu linie.
+- **Dva režimy**:
+  - **Kvíz**: náhodné pořadí pojmů, vyhodnocení přesnosti (*Správně / Těsně vedle / Vedle* s orientační odchylkou v km), statistiky úspěšnosti, série a možnost **Procvičit chyby**.
+  - **Učení (mapa)**: zobrazení vyfiltrovaných pojmů na mapě, vyhledávání bez ohledu na diakritiku a zobrazování názvu po najetí myší.
+- **Nastavitelná tolerance kliknutí**: *Přísná*, *Normální*, *Volná*.
+- **Plynulé přiblížení a posun mapy**: kolečko myši pro zoom (100 %–800 %), tažení myší pro posun.
+
+## Ovládání a klávesové zkratky
+
+| Ovládání | Akce |
+| --- | --- |
+| Levý klik | Označení polohy na mapě / přechod na další pojem |
+| Kolečko myši / `+` / `-` | Přiblížení a oddálení mapy |
+| Tažení myší | Posun přiblížené mapy |
+| `Mezerník` / `Enter` | Další pojem |
+| `N` | Přeskočit a ukázat správnou polohu |
+| `R` | Reset přiblížení mapy (100 %) |
+
+## Požadavky a sestavení (Linux)
+
+Aplikace využívá systémové sdílené knihovny GTK3 / GDK3 / Cairo / Pango načítané dynamicky přes `dlopen`, takže pro kompilaci **nepotřebuje žádné `-dev` balíčky** — stačí pouze kompilátor s podporou C++23 a CMake.
+
+- **Kompilátor**: GCC 13+ nebo Clang 16+ (C++23)
+- **CMake**: 3.20+
+- **Běhové knihovny (standardně na Linux desktopu)**: `libgtk-3`, `libgdk_pixbuf-2.0`, `libcairo`, `libpango`, `libpangocairo`
+
+### Kompilace a spuštění
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+./build/Mistopis
+```
+
+Projekt lze také přímo otevřít a spustit v **CLion**.
+
+## Struktura projektu
+
+```text
+.
+├── CMakeLists.txt          # Konfigurace sestavení (CMake)
+├── main.cpp                # Vstupní bod aplikace a vyhledání map
+├── assets/
+│   └── maps/
+│       ├── cr.jpg          # Slepá mapa České republiky
+│       ├── evropa.jpg      # Slepá mapa Evropy
+│       └── svet.jpg        # Slepá mapa světa
+└── src/
+    ├── model.hpp           # Datový model, geometrie a kvízový engine
+    ├── app.hpp / app.cpp   # Grafické rozhraní (GTK3) a vykreslování mapy (Cairo)
+    ├── gtk3_dyn.hpp / .cpp # Dynamické načítání GTK3 / Cairo / Pango
+    ├── data.hpp            # Rozhraní databáze pojmů
+    ├── data_cr.cpp         # Souřadnice pojmů pro ČR
+    ├── data_evropa.cpp     # Souřadnice pojmů pro Evropu
+    └── data_svet.cpp       # Souřadnice pojmů pro Svět
+```
