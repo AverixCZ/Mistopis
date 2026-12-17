@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#E2E8F0"
+    android:orientation="vertical">
+
+    <!-- Top Prompt Banner -->
+    <LinearLayout
+        android:id="@+id/bannerBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:elevation="3dp"
+        android:orientation="vertical"
+        android:paddingLeft="12dp"
+        android:paddingTop="8dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/titleTxt"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Místopis"
+                android:textColor="#0F172A"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/catBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:paddingLeft="10dp"
+                android:paddingTop="3dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="3dp"
+                android:text="Města"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/feedbackTxt"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="#334155"
+                android:textSize="12.5sp" />
+
+            <TextView
+                android:id="@+id/statsTxt"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:text="0/0"
+                android:textColor="#475569"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Study Mode Search & Heatmap Bar -->
+    <LinearLayout
+        android:id="@+id/studyBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#F8FAFC"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="10dp"
+        android:paddingTop="4dp"
+        android:paddingRight="10dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone">
+
+        <EditText
+            android:id="@+id/searchEdit"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="Hledat pojem..."
+            android:inputType="text"
+            android:maxLines="1"
+            android:textSize="14sp" />
+
+        <CheckBox
+            android:id="@+id/heatmapSwitch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:text="Heatmapa"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Interactive Blind Map -->
+    <cz.mistopis.app.MapView
+        android:id="@+id/mapView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Reverse Quiz 4-Choice Buttons (2x2) -->
+    <LinearLayout
+        android:id="@+id/choicesGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#F8FAFC"
+        android:orientation="vertical"
+        android:padding="6dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/choiceBtn0"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:allCaps="false"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/choiceBtn1"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:allCaps="false"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/choiceBtn2"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:allCaps="false"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/choiceBtn3"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:allCaps="false"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Bottom Controls Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#1E293B"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="6dp"
+        android:paddingTop="6dp"
+        android:paddingRight="6dp"
+        android:paddingBottom="6dp">
+
+        <Button
+            android:id="@+id/btnCr"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginRight="4dp"
+            android:allCaps="false"
+            android:minWidth="46dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:text="ČR"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnEvropa"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginRight="4dp"
+            android:allCaps="false"
+            android:minWidth="56dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:text="Evropa"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnSvet"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginRight="6dp"
+            android:allCaps="false"
+            android:minWidth="48dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:text="Svět"
+            android:textSize="12sp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/btnHint"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginRight="4dp"
+            android:allCaps="false"
+            android:backgroundTint="#D97706"
+            android:minWidth="0dp"
+            android:paddingLeft="9dp"
+            android:paddingRight="9dp"
+            android:text="?"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnSkip"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginRight="4dp"
+            android:allCaps="false"
+            android:backgroundTint="#475569"
+            android:minWidth="0dp"
+            android:paddingLeft="9dp"
+            android:paddingRight="9dp"
+            android:text="Ukázat"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnNext"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginRight="4dp"
+            android:allCaps="false"
+            android:backgroundTint="#2563EB"
+            android:minWidth="0dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:text="Další →"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnResetZoom"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginRight="4dp"
+            android:allCaps="false"
+            android:backgroundTint="#334155"
+            android:minWidth="0dp"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp"
+            android:text="1:1"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnFilters"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:allCaps="false"
+            android:backgroundTint="#0F766E"
+            android:minWidth="0dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:text="Filtry"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</LinearLayout>
