@@ -1,12 +1,32 @@
 #include "src/app.hpp"
 #include "src/gtk3_dyn.hpp"
 
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 namespace {
+
+#ifdef _WIN32
+void gio_warning_filter(const char* log_domain, int log_level, const char* message, gtk3::gpointer user_data) {
+    if (message && std::strstr(message, "Unexpectedly, UWP app") != nullptr) {
+        return;
+    }
+    auto* api = static_cast<gtk3::Api*>(user_data);
+    if (api && api->g_log_default_handler) {
+        api->g_log_default_handler(log_domain, log_level, message, nullptr);
+    }
+}
+#endif
 
 std::string find_assets_dir(const char* argv0) {
     namespace fs = std::filesystem;
@@ -39,6 +59,11 @@ std::string find_assets_dir(const char* argv0) {
 } // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
+
     gtk3::Api api{};
     const char* err = nullptr;
     if (!gtk3::load_api(api, &err)) {
@@ -46,6 +71,12 @@ int main(int argc, char** argv) {
                   << (err ? err : "neznámá chyba") << "\n";
         return 1;
     }
+
+#ifdef _WIN32
+    if (api.g_log_set_handler) {
+        api.g_log_set_handler("GLib-GIO", gtk3::G_LOG_LEVEL_WARNING, &gio_warning_filter, &api);
+    }
+#endif
 
     api.gtk_init(&argc, &argv);
 

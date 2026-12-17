@@ -123,58 +123,75 @@ void MistopisApp::apply_css() {
     const char* css = R"(
         window {
             background-color: #f1f5f9;
+            font-family: "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+            font-size: 13.5px;
         }
         .sidebar {
             background-color: #1e293b;
-            color: #e2e8f0;
+            color: #f1f5f9;
             padding: 12px 14px;
         }
         .sidebar label {
-            color: #e2e8f0;
+            color: #f1f5f9;
         }
         .sidebar .section-title {
-            color: #94a3b8;
+            color: #cbd5e1;
             font-weight: 700;
-            font-size: 11px;
+            font-size: 11.5px;
             letter-spacing: 0.6px;
-            margin-top: 6px;
-            margin-bottom: 1px;
+            margin-top: 7px;
+            margin-bottom: 2px;
         }
         .sidebar .app-title {
-            color: #f8fafc;
+            color: #ffffff;
             font-weight: 800;
-            font-size: 20px;
+            font-size: 22px;
         }
         .sidebar .app-sub {
-            color: #94a3b8;
-            font-size: 11.5px;
+            color: #cbd5e1;
+            font-size: 12px;
             margin-bottom: 4px;
         }
         .sidebar checkbutton {
-            color: #f1f5f9;
-            padding: 1px 0px;
+            color: #f8fafc;
+            padding: 2px 0px;
         }
         .sidebar checkbutton label {
-            color: #f1f5f9;
-            font-size: 12.5px;
+            color: #f8fafc;
+            font-size: 13.5px;
         }
-        .sidebar button, .sidebar togglebutton {
+        .sidebar button, .sidebar button.toggle {
             background-image: none;
             background-color: #334155;
             color: #f8fafc;
             border: 1px solid #475569;
             border-radius: 6px;
-            padding: 5px 8px;
+            padding: 6px 10px;
             font-weight: 600;
-            font-size: 12.5px;
+            font-size: 13.5px;
+            text-shadow: none;
+            box-shadow: none;
         }
-        .sidebar button:hover, .sidebar togglebutton:hover {
+        .sidebar button label, .sidebar combobox cellview {
+            color: #f8fafc;
+            font-size: 13.5px;
+        }
+        .sidebar button:hover, .sidebar button.toggle:hover {
             background-color: #475569;
+            border-color: #64748b;
         }
-        .sidebar togglebutton:checked {
+        .sidebar button.toggle:checked, .sidebar button:checked {
             background-color: #2563eb;
             border-color: #60a5fa;
             color: #ffffff;
+            font-weight: 700;
+        }
+        .sidebar button.toggle:checked:hover, .sidebar button:checked:hover {
+            background-color: #1d4ed8;
+            border-color: #93c5fd;
+        }
+        .sidebar button:disabled {
+            opacity: 0.42;
         }
         .sidebar .danger-btn {
             background-color: #991b1b;
@@ -198,32 +215,52 @@ void MistopisApp::apply_css() {
             background-color: #d97706;
         }
         .sidebar entry {
+            background-image: none;
             background-color: #0f172a;
             color: #f8fafc;
-            border: 1px solid #475569;
+            caret-color: #f8fafc;
+            border: 1px solid #64748b;
             border-radius: 6px;
-            padding: 5px 8px;
+            padding: 6px 10px;
+            font-size: 13.5px;
+        }
+        .sidebar entry:focus {
+            border-color: #60a5fa;
+        }
+        .sidebar progressbar,
+        .sidebar progressbar text {
+            color: #f8fafc;
+            font-weight: 700;
+            font-size: 13px;
         }
         .sidebar progressbar trough {
-            background-color: #0f172a;
-            border-radius: 5px;
-            min-height: 15px;
+            background-image: none;
+            background-color: #1e293b;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            min-height: 16px;
         }
         .sidebar progressbar progress {
+            background-image: none;
             background-color: #22c55e;
+            border: none;
             border-radius: 5px;
-            min-height: 15px;
+            min-height: 16px;
         }
         .sidebar .stats-box {
             background-color: #0f172a;
             border: 1px solid #334155;
             border-radius: 8px;
-            padding: 7px 10px;
+            padding: 9px 11px;
+        }
+        .sidebar .stats-box label {
+            color: #f1f5f9;
+            font-size: 13px;
         }
         .prompt-banner {
             background-color: #ffffff;
             border-bottom: 2px solid #cbd5e1;
-            padding: 10px 18px;
+            padding: 11px 20px;
         }
         .prompt-banner.grade-ok {
             background-color: #ecfdf5;
@@ -240,20 +277,20 @@ void MistopisApp::apply_css() {
         .prompt-item {
             color: #0f172a;
             font-weight: 800;
-            font-size: 23px;
+            font-size: 25px;
         }
         .prompt-cat {
             color: #ffffff;
             font-weight: 700;
-            font-size: 12px;
+            font-size: 13px;
             border-radius: 12px;
-            padding: 3px 10px;
+            padding: 4px 12px;
             background-color: #334155;
         }
         .feedback-lbl {
-            font-size: 13.5px;
+            font-size: 14.5px;
             font-weight: 700;
-            color: #334155;
+            color: #1e293b;
         }
         .next-btn {
             background-image: none;
@@ -261,9 +298,14 @@ void MistopisApp::apply_css() {
             color: #ffffff;
             border: none;
             border-radius: 8px;
-            padding: 8px 18px;
+            padding: 9px 20px;
             font-weight: 700;
-            font-size: 14px;
+            font-size: 14.5px;
+            text-shadow: none;
+            box-shadow: none;
+        }
+        .next-btn label {
+            color: #ffffff;
         }
         .next-btn:hover {
             background-color: #1d4ed8;
@@ -271,7 +313,7 @@ void MistopisApp::apply_css() {
         .choices-bar {
             background-color: #f8fafc;
             border-bottom: 1px solid #cbd5e1;
-            padding: 8px 16px;
+            padding: 9px 18px;
         }
         .choice-btn {
             background-image: none;
@@ -279,22 +321,39 @@ void MistopisApp::apply_css() {
             color: #0f172a;
             border: 2px solid #cbd5e1;
             border-radius: 8px;
-            padding: 8px 12px;
+            padding: 9px 14px;
             font-weight: 700;
-            font-size: 13.5px;
+            font-size: 14.5px;
+            text-shadow: none;
+            box-shadow: none;
+        }
+        .choice-btn label {
+            color: #0f172a;
         }
         .choice-btn:hover {
             background-color: #eff6ff;
             border-color: #3b82f6;
         }
-        .choice-btn.choice-correct {
+        .choice-btn.choice-correct,
+        .choice-btn.choice-correct:disabled {
             background-color: #dcfce7;
             border-color: #16a34a;
             color: #14532d;
+            opacity: 1.0;
         }
-        .choice-btn.choice-wrong {
+        .choice-btn.choice-correct label,
+        .choice-btn.choice-correct:disabled label {
+            color: #14532d;
+        }
+        .choice-btn.choice-wrong,
+        .choice-btn.choice-wrong:disabled {
             background-color: #fee2e2;
             border-color: #dc2626;
+            color: #7f1d1d;
+            opacity: 1.0;
+        }
+        .choice-btn.choice-wrong label,
+        .choice-btn.choice-wrong:disabled label {
             color: #7f1d1d;
         }
     )";
@@ -352,7 +411,7 @@ void MistopisApp::build_ui() {
     // ===== LEFT SIDEBAR =====
     auto* side_scroll = api_.gtk_scrolled_window_new(nullptr, nullptr);
     api_.gtk_scrolled_window_set_policy(side_scroll, gtk3::GTK_POLICY_NEVER, gtk3::GTK_POLICY_AUTOMATIC);
-    api_.gtk_widget_set_size_request(side_scroll, 315, -1);
+    api_.gtk_widget_set_size_request(side_scroll, 340, -1);
     api_.gtk_box_pack_start(root, side_scroll, 0, 1, 0);
 
     auto* sidebar = api_.gtk_box_new(gtk3::GTK_ORIENTATION_VERTICAL, 5);
@@ -993,38 +1052,59 @@ void MistopisApp::draw_pin(gtk3::cairo_t* cr, double x, double y, RGB fill, doub
 void MistopisApp::draw_label_pill(gtk3::cairo_t* cr, double cx, double cy, const std::string& text,
                                   RGB bg, int canvas_w, int canvas_h, double font_pt) {
     auto* layout = api_.pango_cairo_create_layout(cr);
-    char font_str[64];
-    std::snprintf(font_str, sizeof(font_str), "Sans Bold %.1f", font_pt);
-    auto* desc = api_.pango_font_description_from_string(font_str);
+#ifdef _WIN32
+    auto* desc = api_.pango_font_description_from_string("Segoe UI Bold");
+#else
+    auto* desc = api_.pango_font_description_from_string("Sans Bold");
+#endif
+    // Use pango_font_description_set_size directly so LC_NUMERIC (e.g. Czech comma)
+    // never corrupts decimal font sizes parsed from strings.
+    api_.pango_font_description_set_size(
+        desc, static_cast<gtk3::gint>(std::round(font_pt * gtk3::PANGO_SCALE)));
     api_.pango_layout_set_font_description(layout, desc);
     api_.pango_layout_set_text(layout, text.c_str(), -1);
 
     int tw = 0, th = 0;
     api_.pango_layout_get_pixel_size(layout, &tw, &th);
 
-    const double pad_x = 9.0;
-    const double pad_y = 4.0;
-    double bw = tw + 2.0 * pad_x;
-    double bh = th + 2.0 * pad_y;
+    const double pad_x = 11.0;
+    const double pad_y = 5.0;
+    const double bw = tw + 2.0 * pad_x;
+    const double bh = th + 2.0 * pad_y;
+    const double r = std::min(7.0, bh * 0.45);
     double bx = cx - bw * 0.5;
-    double by = cy - bh - 14.0;
+    double by = cy - bh - 16.0;
 
-    if (by < 8.0) by = cy + 14.0;
+    if (by < 8.0) by = cy + 16.0;
     bx = std::clamp(bx, 8.0, std::max(8.0, canvas_w - bw - 8.0));
     by = std::clamp(by, 8.0, std::max(8.0, canvas_h - bh - 8.0));
 
-    api_.cairo_new_path(cr);
-    api_.cairo_rectangle(cr, bx + 2.0, by + 2.0, bw, bh);
-    api_.cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.25);
+    auto rounded_rect = [&](double x, double y, double w, double h, double rad) {
+        api_.cairo_new_path(cr);
+        api_.cairo_arc(cr, x + w - rad, y + rad,     rad, -0.5 * kPi, 0.0);
+        api_.cairo_arc(cr, x + w - rad, y + h - rad, rad,  0.0,       0.5 * kPi);
+        api_.cairo_arc(cr, x + rad,     y + h - rad, rad,  0.5 * kPi, kPi);
+        api_.cairo_arc(cr, x + rad,     y + rad,     rad,  kPi,       1.5 * kPi);
+        api_.cairo_close_path(cr);
+    };
+
+    // Drop shadow
+    rounded_rect(bx + 2.0, by + 2.5, bw, bh, r);
+    api_.cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.34);
     api_.cairo_fill(cr);
 
-    api_.cairo_new_path(cr);
-    api_.cairo_rectangle(cr, bx, by, bw, bh);
-    api_.cairo_set_source_rgba(cr, bg.r, bg.g, bg.b, 0.94);
+    // Pill fill & crisp border
+    rounded_rect(bx, by, bw, bh, r);
+    api_.cairo_set_source_rgba(cr, bg.r, bg.g, bg.b, 0.96);
     api_.cairo_fill_preserve(cr);
-    api_.cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.9);
-    api_.cairo_set_line_width(cr, 1.5);
+    api_.cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.95);
+    api_.cairo_set_line_width(cr, 2.0);
     api_.cairo_stroke(cr);
+
+    // Subtle dark text shadow for contrast on bright pill colors
+    api_.cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.45);
+    api_.cairo_move_to(cr, bx + pad_x + 1.0, by + pad_y + 1.0);
+    api_.pango_cairo_show_layout(cr, layout);
 
     api_.cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
     api_.cairo_move_to(cr, bx + pad_x, by + pad_y);
@@ -1153,20 +1233,20 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
                 if (!matches_query(item->name, fq) || item->points.empty()) continue;
                 GeoPoint pt = item->anchor_point();
                 draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h,
-                                item->name, item_col(*item), cw, ch, 11.0);
+                                item->name, item_col(*item), cw, ch, 12.5);
             }
         }
         if (hovered_study_item_ && !hovered_study_item_->points.empty()) {
             GeoPoint pt = hovered_study_item_->anchor_point();
             std::string lbl = hovered_study_item_->name + "  •  " + category_name(hovered_study_item_->category);
             draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h,
-                            lbl, item_col(*hovered_study_item_), cw, ch, 12.5);
+                            lbl, item_col(*hovered_study_item_), cw, ch, 14.0);
         } else if (match_count == 1 && single_match && !single_match->points.empty()) {
             GeoPoint pt = single_match->anchor_point();
             RGB c = item_col(*single_match);
             draw_item_geometry(cr, *single_match, mr, c, tol_mult, true, true);
             draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h,
-                            single_match->name, c, cw, ch, 12.5);
+                            single_match->name, c, cw, ch, 14.0);
         }
     } else if (engine_.mode == AppMode::ReverseQuiz && engine_.current_item()) {
         const GeoItem* item = engine_.current_item();
@@ -1177,7 +1257,7 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
         draw_item_geometry(cr, *item, mr, col, tol_mult, true, true);
         if (engine_.awaiting_next) {
             GeoPoint pt = item->anchor_point();
-            draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h, item->name, col, cw, ch, 12.5);
+            draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h, item->name, col, cw, ch, 14.0);
         }
     } else if (engine_.mode == AppMode::Quiz) {
         // Draw active hint region before answering
@@ -1231,7 +1311,7 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
 
             double lx = mr.x + engine_.last_nearest.u * mr.w;
             double ly = mr.y + engine_.last_nearest.v * mr.h;
-            draw_label_pill(cr, lx, ly, item->name, target_col, cw, ch, 12.5);
+            draw_label_pill(cr, lx, ly, item->name, target_col, cw, ch, 14.0);
         }
     }
 

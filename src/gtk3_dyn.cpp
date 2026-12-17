@@ -30,7 +30,7 @@ bool load_sym(LibHandle lib, const char* name, Fn& out, const char** err_msg) {
         if (err_msg) *err_msg = name;
         return false;
     }
-    out = reinterpret_cast<Fn>(sym);
+    out = reinterpret_cast<Fn>(reinterpret_cast<void(*)()>(sym));
     return true;
 }
 #else
@@ -172,6 +172,8 @@ bool load_api(Api& a, const char** err_msg) {
     LOAD(lib_gobj, g_signal_connect_data);
     LOAD(lib_gobj, g_object_unref);
     LOAD(lib_glib, g_error_free);
+    LOAD(lib_glib, g_log_set_handler);
+    LOAD(lib_glib, g_log_default_handler);
 
     // Cairo
     LOAD(lib_cairo, cairo_save);
@@ -202,6 +204,7 @@ bool load_api(Api& a, const char** err_msg) {
 
     // Pango / PangoCairo
     LOAD(lib_pango, pango_font_description_from_string);
+    LOAD(lib_pango, pango_font_description_set_size);
     LOAD(lib_pango, pango_font_description_free);
     LOAD(lib_pango, pango_layout_set_font_description);
     LOAD(lib_pango, pango_layout_set_text);

@@ -14,6 +14,10 @@ using gdouble = double;
 using gpointer = void*;
 using GCallback = void (*)();
 using GClosureNotify = void (*)(gpointer, void*);
+using GLogFunc = void (*)(const char* log_domain, int log_level, const char* message, gpointer user_data);
+
+constexpr int G_LOG_LEVEL_WARNING = 1 << 4;
+constexpr int PANGO_SCALE = 1024;
 
 struct GtkWidget;
 struct GtkWindow;
@@ -164,6 +168,8 @@ struct Api {
     gulong (*g_signal_connect_data)(gpointer inst, const char* sig, GCallback cb, gpointer data, GClosureNotify destroy, int flags) = nullptr;
     void (*g_object_unref)(gpointer obj) = nullptr;
     void (*g_error_free)(GError* err) = nullptr;
+    guint (*g_log_set_handler)(const char* log_domain, int log_levels, GLogFunc log_func, gpointer user_data) = nullptr;
+    void (*g_log_default_handler)(const char* log_domain, int log_level, const char* message, gpointer unused_data) = nullptr;
 
     // Cairo
     void (*cairo_save)(cairo_t* cr) = nullptr;
@@ -194,6 +200,7 @@ struct Api {
 
     // Pango / PangoCairo
     PangoFontDescription* (*pango_font_description_from_string)(const char* str) = nullptr;
+    void (*pango_font_description_set_size)(PangoFontDescription* desc, gint size) = nullptr;
     void (*pango_font_description_free)(PangoFontDescription* desc) = nullptr;
     void (*pango_layout_set_font_description)(PangoLayout* layout, const PangoFontDescription* desc) = nullptr;
     void (*pango_layout_set_text)(PangoLayout* layout, const char* text, int length) = nullptr;
