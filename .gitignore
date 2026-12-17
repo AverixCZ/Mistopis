@@ -16,6 +16,15 @@ Makefile
 *.out
 Mistopis
 
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+*.apk
+*.aab
+
 # IDE & editors
 .idea/
 .vscode/
@@ -23,3 +32,4 @@ Mistopis
 *.swo
 *~
 .DS_Store
+progress.tsv

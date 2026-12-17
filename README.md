@@ -47,6 +47,17 @@ cmake --build build -j$(nproc)
 
 Projekt lze také přímo otevřít a spustit v **CLion**.
 
+## Android verze (bez nutnosti instalovat Android Studio)
+
+Složka `android/` obsahuje nativní Android aplikaci, která přes **NDK + JNI** využívá naprosto stejné C++ jádro (`src/model.hpp`, `src/progress.hpp` a databázi všech 1 189 pojmů) i stejné 3 mapy.
+
+### Jak získat `.apk` pro mobil přes GitHub Actions
+
+1. Nahraj (pushni) repozitář na GitHub (přímo z CLionu).
+2. Na GitHubu otevři záložku **Actions → Build Android APK & Linux Tests**.
+3. Po dokončení workflow (cca 2–3 minuty) si dole v sekci **Artifacts** stáhni **`Mistopis-Android-APK`**.
+4. Rozbal zip, soubor `app-debug.apk` otevři v mobilu a nainstaluj (povol instalaci z neznámých zdrojů).
+
 ## Struktura projektu
 
 ```text
