@@ -37,6 +37,8 @@ Aplikace využívá systémové sdílené knihovny GTK3 / GDK3 / Cairo / Pango n
 - **CMake**: 3.20+
 - **Běhové knihovny (standardně na Linux desktopu)**: `libgtk-3`, `libgdk_pixbuf-2.0`, `libcairo`, `libpango`, `libpangocairo`
 
+Na windows pokud napíše něco s GTK3/Cairo: libgtk-3-0.dll nainstalujte GTK3/Cairo: libgtk-3-0.dllhttps://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases
+
 ### Kompilace a spuštění
 
 ```bash
