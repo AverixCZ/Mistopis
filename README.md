@@ -10,9 +10,11 @@ Desktopová aplikace napsaná v **C++23** pro procvičování českého, evropsk
   - **Svět** (569 pojmů): státy a regiony, města, orografie, řeky, ostatní hydrosféra, ostatní pojmy
 - **Filtry kategorií**: možnost libovolně kombinovat kategorie (*Města*, *Řeky*, *Orografie*, *Státy a regiony*, *Ostatní hydrosféra*, *Ostatní pojmy*) včetně rychlých tlačítek *Vybrat vše / Zrušit vše*.
 - **Liniové objekty (řeky a pohoří)**: u řek a protáhlých pohoří stačí kliknout kamkoliv podél jejich průběhu — vzdálenost se počítá k nejbližšímu bodu linie.
-- **Dva režimy**:
-  - **Kvíz**: náhodné pořadí pojmů, vyhodnocení přesnosti (*Správně / Těsně vedle / Vedle* s orientační odchylkou v km), statistiky úspěšnosti, série a možnost **Procvičit chyby**.
-  - **Učení (mapa)**: zobrazení vyfiltrovaných pojmů na mapě, vyhledávání bez ohledu na diakritiku a zobrazování názvu po najetí myší.
+- **Tři režimy**:
+  - **Kvíz**: klikání na slepou mapu, vyhodnocení přesnosti (*Správně / Těsně vedle / Vedle* s orientační odchylkou v km), tlačítko **Nápověda (`H`)**, série a možnost **Procvičit chyby**.
+  - **Poznej (1–4)**: reverzní kvíz — zvýrazní pojem na slepé mapě a nabídne 4 možnosti (výběr myší nebo klávesami `1–4`).
+  - **Učení (mapa)**: zobrazení vyfiltrovaných pojmů na mapě, vyhledávání bez ohledu na diakritiku s automatickým vycentrováním a volitelná **Heatmapa zvládnutí** (zelená / oranžová / červená / šedá).
+- **Chytré učení a ukládání pokroku**: trvalé ukládání výsledků (`~/.local/share/mistopis/progress.tsv`), mikro-sady (**10 / 20 / 50 / Vše**), **Leitnerovo opakování chyb přímo v kole** a chytré řazení slabých/nových pojmů přednostně.
 - **Nastavitelná tolerance kliknutí**: *Přísná*, *Normální*, *Volná*.
 - **Plynulé přiblížení a posun mapy**: kolečko myši pro zoom (100 %–800 %), tažení myší pro posun.
 

@@ -88,9 +88,10 @@ bool matches_query(const std::string& name, const std::string& folded_query) {
 } // namespace
 
 MistopisApp::MistopisApp(gtk3::Api api, std::string assets_dir)
-    : api_(api), assets_dir_(std::move(assets_dir)) {}
+    : api_(api), assets_dir_(std::move(assets_dir)), progress_path_(ProgressStore::default_path()) {}
 
 MistopisApp::~MistopisApp() {
+    progress_.save(progress_path_);
     for (auto& m : maps_) {
         if (m.surface) {
             api_.cairo_surface_destroy(m.surface);
@@ -100,6 +101,7 @@ MistopisApp::~MistopisApp() {
 }
 
 bool MistopisApp::init() {
+    progress_.load(progress_path_);
     if (!load_maps()) {
         return false;
     }
@@ -111,6 +113,8 @@ bool MistopisApp::init() {
 
 void MistopisApp::run() {
     api_.gtk_widget_show_all(window_);
+    // Fix Bug 1: re-apply hidden widgets after gtk_widget_show_all
+    update_category_labels();
     refresh_ui();
     api_.gtk_main();
 }
@@ -123,7 +127,7 @@ void MistopisApp::apply_css() {
         .sidebar {
             background-color: #1e293b;
             color: #e2e8f0;
-            padding: 14px;
+            padding: 12px 14px;
         }
         .sidebar label {
             color: #e2e8f0;
@@ -133,8 +137,8 @@ void MistopisApp::apply_css() {
             font-weight: 700;
             font-size: 11px;
             letter-spacing: 0.6px;
-            margin-top: 8px;
-            margin-bottom: 2px;
+            margin-top: 6px;
+            margin-bottom: 1px;
         }
         .sidebar .app-title {
             color: #f8fafc;
@@ -143,16 +147,16 @@ void MistopisApp::apply_css() {
         }
         .sidebar .app-sub {
             color: #94a3b8;
-            font-size: 12px;
-            margin-bottom: 6px;
+            font-size: 11.5px;
+            margin-bottom: 4px;
         }
         .sidebar checkbutton {
             color: #f1f5f9;
-            padding: 2px 0px;
+            padding: 1px 0px;
         }
         .sidebar checkbutton label {
             color: #f1f5f9;
-            font-size: 13px;
+            font-size: 12.5px;
         }
         .sidebar button, .sidebar togglebutton {
             background-image: none;
@@ -160,8 +164,9 @@ void MistopisApp::apply_css() {
             color: #f8fafc;
             border: 1px solid #475569;
             border-radius: 6px;
-            padding: 6px 10px;
+            padding: 5px 8px;
             font-weight: 600;
+            font-size: 12.5px;
         }
         .sidebar button:hover, .sidebar togglebutton:hover {
             background-color: #475569;
@@ -185,6 +190,13 @@ void MistopisApp::apply_css() {
         .sidebar .primary-btn:hover {
             background-color: #0d9488;
         }
+        .sidebar .hint-btn {
+            background-color: #b45309;
+            border-color: #f59e0b;
+        }
+        .sidebar .hint-btn:hover {
+            background-color: #d97706;
+        }
         .sidebar entry {
             background-color: #0f172a;
             color: #f8fafc;
@@ -195,18 +207,18 @@ void MistopisApp::apply_css() {
         .sidebar progressbar trough {
             background-color: #0f172a;
             border-radius: 5px;
-            min-height: 16px;
+            min-height: 15px;
         }
         .sidebar progressbar progress {
             background-color: #22c55e;
             border-radius: 5px;
-            min-height: 16px;
+            min-height: 15px;
         }
         .sidebar .stats-box {
             background-color: #0f172a;
             border: 1px solid #334155;
             border-radius: 8px;
-            padding: 8px 10px;
+            padding: 7px 10px;
         }
         .prompt-banner {
             background-color: #ffffff;
@@ -228,7 +240,7 @@ void MistopisApp::apply_css() {
         .prompt-item {
             color: #0f172a;
             font-weight: 800;
-            font-size: 24px;
+            font-size: 23px;
         }
         .prompt-cat {
             color: #ffffff;
@@ -239,7 +251,7 @@ void MistopisApp::apply_css() {
             background-color: #334155;
         }
         .feedback-lbl {
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 700;
             color: #334155;
         }
@@ -255,6 +267,35 @@ void MistopisApp::apply_css() {
         }
         .next-btn:hover {
             background-color: #1d4ed8;
+        }
+        .choices-bar {
+            background-color: #f8fafc;
+            border-bottom: 1px solid #cbd5e1;
+            padding: 8px 16px;
+        }
+        .choice-btn {
+            background-image: none;
+            background-color: #ffffff;
+            color: #0f172a;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-weight: 700;
+            font-size: 13.5px;
+        }
+        .choice-btn:hover {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+        }
+        .choice-btn.choice-correct {
+            background-color: #dcfce7;
+            border-color: #16a34a;
+            color: #14532d;
+        }
+        .choice-btn.choice-wrong {
+            background-color: #fee2e2;
+            border-color: #dc2626;
+            color: #7f1d1d;
         }
     )";
 
@@ -299,7 +340,7 @@ bool MistopisApp::load_maps() {
 void MistopisApp::build_ui() {
     window_ = api_.gtk_window_new(gtk3::GTK_WINDOW_TOPLEVEL);
     api_.gtk_window_set_title(window_, "Místopis — Procvičování slepé mapy (ČR, Evropa, Svět)");
-    api_.gtk_window_set_default_size(window_, 1440, 880);
+    api_.gtk_window_set_default_size(window_, 1460, 900);
     api_.gtk_widget_add_events(window_, gtk3::GDK_KEY_PRESS_MASK);
     gtk3::connect_signal(api_, window_, "destroy", reinterpret_cast<gtk3::GCallback>(cb_destroy), this);
     gtk3::connect_signal(api_, window_, "key-press-event", reinterpret_cast<gtk3::GCallback>(cb_key_press), this);
@@ -307,13 +348,13 @@ void MistopisApp::build_ui() {
     auto* root = api_.gtk_box_new(gtk3::GTK_ORIENTATION_HORIZONTAL, 0);
     api_.gtk_container_add(window_, root);
 
-    // ===== LEFT SIDEBAR (inside scrolled window for small screens) =====
+    // ===== LEFT SIDEBAR =====
     auto* side_scroll = api_.gtk_scrolled_window_new(nullptr, nullptr);
     api_.gtk_scrolled_window_set_policy(side_scroll, gtk3::GTK_POLICY_NEVER, gtk3::GTK_POLICY_AUTOMATIC);
-    api_.gtk_widget_set_size_request(side_scroll, 305, -1);
+    api_.gtk_widget_set_size_request(side_scroll, 315, -1);
     api_.gtk_box_pack_start(root, side_scroll, 0, 1, 0);
 
-    auto* sidebar = api_.gtk_box_new(gtk3::GTK_ORIENTATION_VERTICAL, 6);
+    auto* sidebar = api_.gtk_box_new(gtk3::GTK_ORIENTATION_VERTICAL, 5);
     api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(sidebar), "sidebar");
     api_.gtk_container_add(side_scroll, sidebar);
 
@@ -363,40 +404,71 @@ void MistopisApp::build_ui() {
                              reinterpret_cast<gtk3::GCallback>(cb_cat_toggled), this);
     }
 
-    // 3. Mode switcher
+    // 3. Mode switcher (3 modes: Kvíz, Poznej 1-4, Učení)
     add_section("REŽIM");
-    auto* mode_row = api_.gtk_box_new(gtk3::GTK_ORIENTATION_HORIZONTAL, 6);
+    auto* mode_row = api_.gtk_box_new(gtk3::GTK_ORIENTATION_HORIZONTAL, 4);
     mode_quiz_btn_ = api_.gtk_toggle_button_new_with_label("Kvíz");
-    mode_study_btn_ = api_.gtk_toggle_button_new_with_label("Učení (mapa)");
+    mode_reverse_btn_ = api_.gtk_toggle_button_new_with_label("Poznej (1–4)");
+    mode_study_btn_ = api_.gtk_toggle_button_new_with_label("Učení");
     api_.gtk_toggle_button_set_active(mode_quiz_btn_, 1);
     gtk3::connect_signal(api_, mode_quiz_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_mode_quiz), this);
+    gtk3::connect_signal(api_, mode_reverse_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_mode_reverse), this);
     gtk3::connect_signal(api_, mode_study_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_mode_study), this);
     api_.gtk_box_pack_start(mode_row, mode_quiz_btn_, 1, 1, 0);
+    api_.gtk_box_pack_start(mode_row, mode_reverse_btn_, 1, 1, 0);
     api_.gtk_box_pack_start(mode_row, mode_study_btn_, 1, 1, 0);
     api_.gtk_box_pack_start(sidebar, mode_row, 0, 1, 0);
 
-    study_search_box_ = api_.gtk_box_new(gtk3::GTK_ORIENTATION_VERTICAL, 4);
+    // Study controls (search + mastery heatmap)
+    study_controls_box_ = api_.gtk_box_new(gtk3::GTK_ORIENTATION_VERTICAL, 4);
     study_search_entry_ = api_.gtk_entry_new();
     api_.gtk_entry_set_placeholder_text(study_search_entry_, "Hledat pojem na mapě...");
     gtk3::connect_signal(api_, study_search_entry_, "changed",
                          reinterpret_cast<gtk3::GCallback>(cb_search_changed), this);
-    api_.gtk_box_pack_start(study_search_box_, study_search_entry_, 0, 1, 0);
-    api_.gtk_box_pack_start(sidebar, study_search_box_, 0, 1, 0);
+    api_.gtk_box_pack_start(study_controls_box_, study_search_entry_, 0, 1, 0);
 
-    // 4. Difficulty / tolerance
-    add_section("TOLERANCE KLIKNUTÍ");
+    study_heatmap_chk_ = api_.gtk_check_button_new_with_label("Heatmapa zvládnutí (zel/žl/červ)");
+    gtk3::connect_signal(api_, study_heatmap_chk_, "toggled",
+                         reinterpret_cast<gtk3::GCallback>(cb_heatmap_toggled), this);
+    api_.gtk_box_pack_start(study_controls_box_, study_heatmap_chk_, 0, 1, 0);
+    api_.gtk_box_pack_start(sidebar, study_controls_box_, 0, 1, 0);
+
+    // 4. Learning settings (Round size, Leitner repeat, Smart order, Tolerance)
+    add_section("NASTAVENÍ UČENÍ");
+    round_combo_ = api_.gtk_combo_box_text_new();
+    api_.gtk_combo_box_text_append_text(round_combo_, "Délka kola: Všechny pojmy");
+    api_.gtk_combo_box_text_append_text(round_combo_, "Mikro-sada: 10 pojmů");
+    api_.gtk_combo_box_text_append_text(round_combo_, "Mikro-sada: 20 pojmů");
+    api_.gtk_combo_box_text_append_text(round_combo_, "Mikro-sada: 50 pojmů");
+    api_.gtk_combo_box_set_active(round_combo_, 0);
+    gtk3::connect_signal(api_, round_combo_, "changed",
+                         reinterpret_cast<gtk3::GCallback>(cb_round_changed), this);
+    api_.gtk_box_pack_start(sidebar, round_combo_, 0, 1, 0);
+
     diff_combo_ = api_.gtk_combo_box_text_new();
-    api_.gtk_combo_box_text_append_text(diff_combo_, "Přísná (přesné klikání)");
-    api_.gtk_combo_box_text_append_text(diff_combo_, "Normální (doporučeno)");
-    api_.gtk_combo_box_text_append_text(diff_combo_, "Volná (pro začátečníky)");
+    api_.gtk_combo_box_text_append_text(diff_combo_, "Tolerance: Přísná");
+    api_.gtk_combo_box_text_append_text(diff_combo_, "Tolerance: Normální");
+    api_.gtk_combo_box_text_append_text(diff_combo_, "Tolerance: Volná");
     api_.gtk_combo_box_set_active(diff_combo_, 1);
     gtk3::connect_signal(api_, diff_combo_, "changed",
                          reinterpret_cast<gtk3::GCallback>(cb_diff_changed), this);
     api_.gtk_box_pack_start(sidebar, diff_combo_, 0, 1, 0);
 
+    repeat_chk_ = api_.gtk_check_button_new_with_label("Opakovat chyby v kole (Leitner)");
+    api_.gtk_toggle_button_set_active(repeat_chk_, 1);
+    gtk3::connect_signal(api_, repeat_chk_, "toggled",
+                         reinterpret_cast<gtk3::GCallback>(cb_repeat_toggled), this);
+    api_.gtk_box_pack_start(sidebar, repeat_chk_, 0, 1, 0);
+
+    smart_chk_ = api_.gtk_check_button_new_with_label("Chytré pořadí (slabé a nové dřív)");
+    api_.gtk_toggle_button_set_active(smart_chk_, 1);
+    gtk3::connect_signal(api_, smart_chk_, "toggled",
+                         reinterpret_cast<gtk3::GCallback>(cb_smart_toggled), this);
+    api_.gtk_box_pack_start(sidebar, smart_chk_, 0, 1, 0);
+
     // 5. Statistics
-    add_section("STATISTIKY");
-    auto* stats_box = api_.gtk_box_new(gtk3::GTK_ORIENTATION_VERTICAL, 6);
+    add_section("STATISTIKY A POKROK");
+    auto* stats_box = api_.gtk_box_new(gtk3::GTK_ORIENTATION_VERTICAL, 5);
     api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(stats_box), "stats-box");
     progress_bar_ = api_.gtk_progress_bar_new();
     api_.gtk_progress_bar_set_show_text(progress_bar_, 1);
@@ -410,6 +482,16 @@ void MistopisApp::build_ui() {
 
     // 6. Actions
     add_section("OVLÁDÁNÍ");
+    auto* help_row = api_.gtk_box_new(gtk3::GTK_ORIENTATION_HORIZONTAL, 6);
+    hint_btn_ = api_.gtk_button_new_with_label("Nápověda (H)");
+    api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(hint_btn_), "hint-btn");
+    gtk3::connect_signal(api_, hint_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_hint), this);
+    skip_btn_ = api_.gtk_button_new_with_label("Ukázat (N)");
+    gtk3::connect_signal(api_, skip_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_skip), this);
+    api_.gtk_box_pack_start(help_row, hint_btn_, 1, 1, 0);
+    api_.gtk_box_pack_start(help_row, skip_btn_, 1, 1, 0);
+    api_.gtk_box_pack_start(sidebar, help_row, 0, 1, 0);
+
     restart_btn_ = api_.gtk_button_new_with_label("Nový test (zamíchat)");
     api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(restart_btn_), "primary-btn");
     gtk3::connect_signal(api_, restart_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_restart), this);
@@ -419,10 +501,6 @@ void MistopisApp::build_ui() {
     api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(mistakes_btn_), "danger-btn");
     gtk3::connect_signal(api_, mistakes_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_drill_mistakes), this);
     api_.gtk_box_pack_start(sidebar, mistakes_btn_, 0, 1, 0);
-
-    skip_btn_ = api_.gtk_button_new_with_label("Přeskočit / Ukázat (N)");
-    gtk3::connect_signal(api_, skip_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_skip), this);
-    api_.gtk_box_pack_start(sidebar, skip_btn_, 0, 1, 0);
 
     // 7. Zoom bar
     add_section("PŘIBLÍŽENÍ MAPY");
@@ -439,10 +517,10 @@ void MistopisApp::build_ui() {
     api_.gtk_box_pack_start(zoom_row, btn_zin, 1, 1, 0);
     api_.gtk_box_pack_start(sidebar, zoom_row, 0, 1, 0);
 
-    auto* hint_lbl = api_.gtk_label_new("Kolečko myši = přiblížení\nTažení myší = posun mapy\nMezerník / klik = další pojem");
+    auto* hint_lbl = api_.gtk_label_new("Kolečko = zoom • Tažení = posun\nH = nápověda • 1–4 = volba • Mezerník = další");
     api_.gtk_label_set_xalign(hint_lbl, 0.0f);
     api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(hint_lbl), "app-sub");
-    api_.gtk_box_pack_end(sidebar, hint_lbl, 0, 0, 4);
+    api_.gtk_box_pack_end(sidebar, hint_lbl, 0, 0, 3);
 
     // ===== RIGHT MAIN AREA =====
     auto* main_col = api_.gtk_box_new(gtk3::GTK_ORIENTATION_VERTICAL, 0);
@@ -478,6 +556,18 @@ void MistopisApp::build_ui() {
     api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(next_btn_), "next-btn");
     gtk3::connect_signal(api_, next_btn_, "clicked", reinterpret_cast<gtk3::GCallback>(cb_next), this);
     api_.gtk_box_pack_end(prompt_banner_, next_btn_, 0, 0, 0);
+
+    // Reverse Quiz 4-Choice Bar
+    choices_bar_ = api_.gtk_box_new(gtk3::GTK_ORIENTATION_HORIZONTAL, 10);
+    api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(choices_bar_), "choices-bar");
+    for (size_t i = 0; i < 4; ++i) {
+        choice_btns_[i] = api_.gtk_button_new_with_label("");
+        api_.gtk_style_context_add_class(api_.gtk_widget_get_style_context(choice_btns_[i]), "choice-btn");
+        gtk3::connect_signal(api_, choice_btns_[i], "clicked",
+                             reinterpret_cast<gtk3::GCallback>(cb_choice_clicked), this);
+        api_.gtk_box_pack_start(choices_bar_, choice_btns_[i], 1, 1, 0);
+    }
+    api_.gtk_box_pack_start(main_col, choices_bar_, 0, 1, 0);
 
     // Interactive Map Canvas
     canvas_ = api_.gtk_drawing_area_new();
@@ -533,14 +623,6 @@ bool MistopisApp::widget_to_norm(double wx, double wy, double& u, double& v) con
     return u >= 0.0 && u <= 1.0 && v >= 0.0 && v <= 1.0;
 }
 
-void MistopisApp::norm_to_widget(double u, double v, double& wx, double& wy) const {
-    int cw = api_.gtk_widget_get_allocated_width(canvas_);
-    int ch = api_.gtk_widget_get_allocated_height(canvas_);
-    DrawRect r = compute_map_rect(cw, ch);
-    wx = r.x + u * r.w;
-    wy = r.y + v * r.h;
-}
-
 void MistopisApp::clamp_pan() {
     if (!canvas_) return;
     int cw = api_.gtk_widget_get_allocated_width(canvas_);
@@ -586,6 +668,28 @@ void MistopisApp::zoom_at(double factor, double anchor_x, double anchor_y) {
     api_.gtk_widget_queue_draw(canvas_);
 }
 
+void MistopisApp::center_on_item(const GeoItem& item, double target_zoom) {
+    if (!canvas_) return;
+    int cw = api_.gtk_widget_get_allocated_width(canvas_);
+    int ch = api_.gtk_widget_get_allocated_height(canvas_);
+    if (cw <= 20 || ch <= 20) return;
+
+    zoom_ = std::clamp(target_zoom, 1.0, 6.0);
+    pan_x_ = 0.0;
+    pan_y_ = 0.0;
+    DrawRect r = compute_map_rect(cw, ch);
+    GeoPoint pt = item.anchor_point();
+    double px = r.x + pt.u * r.w;
+    double py = r.y + pt.v * r.h;
+    pan_x_ = cw * 0.5 - px;
+    pan_y_ = ch * 0.5 - py;
+    clamp_pan();
+
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%d %%", static_cast<int>(std::round(zoom_ * 100.0)));
+    api_.gtk_button_set_label(zoom_lbl_, buf);
+}
+
 void MistopisApp::select_region(Region r) {
     engine_.region = r;
     updating_ui_ = true;
@@ -596,17 +700,20 @@ void MistopisApp::select_region(Region r) {
     reset_view();
     hovered_study_item_ = nullptr;
     update_category_labels();
-    engine_.rebuild_pool(get_items(engine_.region), false);
-    refresh_ui();
+    restart_quiz(false);
 }
 
 void MistopisApp::select_mode(AppMode m) {
     engine_.mode = m;
     updating_ui_ = true;
     api_.gtk_toggle_button_set_active(mode_quiz_btn_, m == AppMode::Quiz ? 1 : 0);
+    api_.gtk_toggle_button_set_active(mode_reverse_btn_, m == AppMode::ReverseQuiz ? 1 : 0);
     api_.gtk_toggle_button_set_active(mode_study_btn_, m == AppMode::Study ? 1 : 0);
     updating_ui_ = false;
     hovered_study_item_ = nullptr;
+    if (m == AppMode::ReverseQuiz && !engine_.awaiting_next && !engine_.finished) {
+        engine_.prepare_choices();
+    }
     refresh_ui();
 }
 
@@ -614,9 +721,8 @@ void MistopisApp::on_filters_changed() {
     for (size_t i = 0; i < static_cast<size_t>(Category::Count); ++i) {
         engine_.filters[i] = api_.gtk_toggle_button_get_active(cat_checks_[i]) != 0;
     }
-    engine_.rebuild_pool(get_items(engine_.region), false);
     hovered_study_item_ = nullptr;
-    refresh_ui();
+    restart_quiz(false);
 }
 
 void MistopisApp::set_all_filters(bool enabled) {
@@ -626,14 +732,25 @@ void MistopisApp::set_all_filters(bool enabled) {
         api_.gtk_toggle_button_set_active(cat_checks_[i], enabled ? 1 : 0);
     }
     updating_ui_ = false;
-    engine_.rebuild_pool(get_items(engine_.region), false);
     hovered_study_item_ = nullptr;
-    refresh_ui();
+    restart_quiz(false);
 }
 
 void MistopisApp::restart_quiz(bool only_mistakes) {
-    engine_.rebuild_pool(get_items(engine_.region), only_mistakes);
+    Region reg = engine_.region;
+    auto prio = [this, reg](const GeoItem& item) {
+        return progress_.priority_score(reg, item.category, item.name);
+    };
+    engine_.rebuild_pool(get_items(reg), only_mistakes, prio);
     refresh_ui();
+}
+
+void MistopisApp::record_last_answer() {
+    const GeoItem* item = engine_.current_item();
+    if (!item) return;
+    bool ok = (engine_.last_grade == AnswerGrade::Correct);
+    progress_.record(engine_.region, item->category, item->name, ok, engine_.hint_active);
+    progress_.save(progress_path_);
 }
 
 void MistopisApp::update_category_labels() {
@@ -653,12 +770,26 @@ void MistopisApp::update_category_labels() {
     }
 }
 
-void MistopisApp::refresh_ui() {
-    // Toggle study search box visibility
-    if (engine_.mode == AppMode::Study) {
-        api_.gtk_widget_show(study_search_box_);
+void MistopisApp::update_study_hover_label() {
+    if (hovered_study_item_) {
+        const ItemProgress* p = progress_.get(engine_.region, hovered_study_item_->category, hovered_study_item_->name);
+        std::string fb = "Vybráno: " + hovered_study_item_->name + " (" +
+                         category_name(hovered_study_item_->category) + ")";
+        if (p && p->total() > 0) {
+            fb += "  •  Úspěšnost: " + std::to_string(p->correct) + "/" + std::to_string(p->total());
+        }
+        api_.gtk_label_set_text(feedback_lbl_, fb.c_str());
     } else {
-        api_.gtk_widget_hide(study_search_box_);
+        api_.gtk_label_set_text(feedback_lbl_, "Najeď myší na libovolný bod nebo řeku pro zobrazení názvu.");
+    }
+}
+
+void MistopisApp::refresh_ui() {
+    // Toggle Study controls visibility
+    if (engine_.mode == AppMode::Study) {
+        api_.gtk_widget_show(study_controls_box_);
+    } else {
+        api_.gtk_widget_hide(study_controls_box_);
     }
 
     // Banner styling
@@ -666,6 +797,9 @@ void MistopisApp::refresh_ui() {
     api_.gtk_style_context_remove_class(bctx, "grade-ok");
     api_.gtk_style_context_remove_class(bctx, "grade-close");
     api_.gtk_style_context_remove_class(bctx, "grade-wrong");
+
+    // Default: hide choices bar unless in ReverseQuiz with active question
+    bool show_choices = false;
 
     if (engine_.mode == AppMode::Study) {
         int visible = 0;
@@ -677,21 +811,17 @@ void MistopisApp::refresh_ui() {
         api_.gtk_label_set_text(prompt_title_lbl_, title.c_str());
         api_.gtk_label_set_text(prompt_cat_lbl_, (std::to_string(visible) + " pojmů").c_str());
         api_.gtk_widget_show(prompt_cat_lbl_);
-        if (hovered_study_item_) {
-            std::string fb = "Vybráno: " + hovered_study_item_->name + " (" +
-                             category_name(hovered_study_item_->category) + ")";
-            api_.gtk_label_set_text(feedback_lbl_, fb.c_str());
-        } else {
-            api_.gtk_label_set_text(feedback_lbl_, "Najeď myší na libovolný bod nebo řeku pro zobrazení názvu.");
-        }
+        update_study_hover_label();
         api_.gtk_widget_hide(next_btn_);
         api_.gtk_widget_set_sensitive(skip_btn_, 0);
+        api_.gtk_widget_set_sensitive(hint_btn_, 0);
     } else if (engine_.queue.empty()) {
         api_.gtk_label_set_text(prompt_title_lbl_, "Vyber alespoň jednu kategorii vlevo");
         api_.gtk_widget_hide(prompt_cat_lbl_);
         api_.gtk_label_set_text(feedback_lbl_, "Žádné pojmy neodpovídají aktuálním filtrům.");
         api_.gtk_widget_hide(next_btn_);
         api_.gtk_widget_set_sensitive(skip_btn_, 0);
+        api_.gtk_widget_set_sensitive(hint_btn_, 0);
     } else if (engine_.finished) {
         std::ostringstream oss;
         oss << "Test dokončen! Úspěšnost " << std::fixed << std::setprecision(1) << engine_.accuracy_pct()
@@ -709,11 +839,9 @@ void MistopisApp::refresh_ui() {
         }
         api_.gtk_widget_hide(next_btn_);
         api_.gtk_widget_set_sensitive(skip_btn_, 0);
+        api_.gtk_widget_set_sensitive(hint_btn_, 0);
     } else {
         const GeoItem* item = engine_.current_item();
-        std::string title = item ? item->name : "";
-        api_.gtk_label_set_text(prompt_title_lbl_, title.c_str());
-
         if (item) {
             std::string cat_markup = "<span foreground=\"#ffffff\">" +
                                      escape_markup(category_name(item->category)) + "</span>";
@@ -721,53 +849,116 @@ void MistopisApp::refresh_ui() {
             api_.gtk_widget_show(prompt_cat_lbl_);
         }
 
-        if (!engine_.awaiting_next) {
-            std::string fb = "Klikni na slepou mapu, kde se nachází tento pojem";
-            if (item && item->is_polyline) {
-                fb += " (stačí kliknout kamkoliv na linii)";
-            }
-            if (engine_.drilling_mistakes) {
-                fb = "[Procvičování chyb] " + fb;
-            }
-            api_.gtk_label_set_text(feedback_lbl_, fb.c_str());
-            api_.gtk_widget_hide(next_btn_);
-            api_.gtk_widget_set_sensitive(skip_btn_, 1);
-        } else {
-            double km = engine_.last_dist_w * region_width_km(engine_.region);
-            int km_i = static_cast<int>(std::round(km));
-            std::string fb;
-            switch (engine_.last_grade) {
-                case AnswerGrade::Correct:
+        if (engine_.mode == AppMode::ReverseQuiz) {
+            show_choices = true;
+            if (!engine_.awaiting_next) {
+                api_.gtk_label_set_text(prompt_title_lbl_, "Co je zvýrazněno na mapě?");
+                api_.gtk_label_set_text(feedback_lbl_, "Vyber správnou odpověď níže nebo stiskni klávesu 1–4");
+                api_.gtk_widget_hide(next_btn_);
+                api_.gtk_widget_set_sensitive(skip_btn_, 1);
+                api_.gtk_widget_set_sensitive(hint_btn_, 0);
+            } else {
+                api_.gtk_label_set_text(prompt_title_lbl_, item ? item->name.c_str() : "");
+                if (engine_.last_grade == AnswerGrade::Correct) {
                     api_.gtk_style_context_add_class(bctx, "grade-ok");
-                    fb = "✓ Správně! (odchylka ~" + std::to_string(km_i) + " km) — klikni kamkoliv nebo stiskni Mezerník";
-                    break;
-                case AnswerGrade::Close:
+                    api_.gtk_label_set_text(feedback_lbl_, "✓ Správně! — stiskni Mezerník nebo klikni na mapu pro další");
+                } else if (engine_.last_grade == AnswerGrade::Skipped) {
                     api_.gtk_style_context_add_class(bctx, "grade-close");
-                    fb = "◐ Těsně vedle! (odchylka ~" + std::to_string(km_i) + " km) — přidáno do chyb";
-                    break;
-                case AnswerGrade::Wrong:
+                    api_.gtk_label_set_text(feedback_lbl_, "→ Přeskočeno — správná odpověď je zvýrazněna zeleně");
+                } else {
                     api_.gtk_style_context_add_class(bctx, "grade-wrong");
-                    fb = "✗ Vedle! (odchylka ~" + std::to_string(km_i) + " km) — přidáno do chyb";
-                    break;
-                case AnswerGrade::Skipped:
-                    api_.gtk_style_context_add_class(bctx, "grade-close");
-                    fb = "→ Přeskočeno — správná poloha je zvýrazněna na mapě";
-                    break;
-                default:
-                    break;
+                    api_.gtk_label_set_text(feedback_lbl_, "✗ Špatně — pojem se zařadil k zopakování");
+                }
+                api_.gtk_widget_show(next_btn_);
+                api_.gtk_widget_set_sensitive(skip_btn_, 0);
+                api_.gtk_widget_set_sensitive(hint_btn_, 0);
             }
-            api_.gtk_label_set_text(feedback_lbl_, fb.c_str());
-            api_.gtk_widget_show(next_btn_);
-            api_.gtk_widget_set_sensitive(skip_btn_, 0);
+
+            for (size_t i = 0; i < 4; ++i) {
+                auto* ctx = api_.gtk_widget_get_style_context(choice_btns_[i]);
+                api_.gtk_style_context_remove_class(ctx, "choice-correct");
+                api_.gtk_style_context_remove_class(ctx, "choice-wrong");
+                if (i < engine_.choices.size()) {
+                    std::string lbl = std::to_string(i + 1) + ")  " + engine_.choices[i]->name;
+                    api_.gtk_button_set_label(choice_btns_[i], lbl.c_str());
+                    api_.gtk_widget_show(choice_btns_[i]);
+                    api_.gtk_widget_set_sensitive(choice_btns_[i], engine_.awaiting_next ? 0 : 1);
+                    if (engine_.awaiting_next) {
+                        if (static_cast<int>(i) == engine_.correct_choice_idx) {
+                            api_.gtk_style_context_add_class(ctx, "choice-correct");
+                        } else if (static_cast<int>(i) == engine_.selected_choice_idx) {
+                            api_.gtk_style_context_add_class(ctx, "choice-wrong");
+                        }
+                    }
+                } else {
+                    api_.gtk_widget_hide(choice_btns_[i]);
+                }
+            }
+        } else {
+            // Standard Map Click Quiz
+            api_.gtk_label_set_text(prompt_title_lbl_, item ? item->name.c_str() : "");
+            if (!engine_.awaiting_next) {
+                std::string fb = engine_.hint_active
+                    ? "Nápověda aktivní — pojem leží uvnitř oranžového kruhu"
+                    : "Klikni na slepou mapu, kde se nachází tento pojem";
+                if (!engine_.hint_active && item && item->is_polyline) {
+                    fb += " (stačí kliknout kamkoliv na linii)";
+                }
+                if (engine_.drilling_mistakes) {
+                    fb = "[Procvičování chyb] " + fb;
+                }
+                api_.gtk_label_set_text(feedback_lbl_, fb.c_str());
+                api_.gtk_widget_hide(next_btn_);
+                api_.gtk_widget_set_sensitive(skip_btn_, 1);
+                api_.gtk_widget_set_sensitive(hint_btn_, engine_.hint_active ? 0 : 1);
+            } else {
+                double km = engine_.last_dist_w * region_width_km(engine_.region);
+                int km_i = static_cast<int>(std::round(km));
+                std::string fb;
+                switch (engine_.last_grade) {
+                    case AnswerGrade::Correct:
+                        api_.gtk_style_context_add_class(bctx, "grade-ok");
+                        fb = "✓ Správně! (odchylka ~" + std::to_string(km_i) + " km) — klikni kamkoliv nebo stiskni Mezerník";
+                        break;
+                    case AnswerGrade::Close:
+                        api_.gtk_style_context_add_class(bctx, "grade-close");
+                        fb = "◐ Těsně vedle! (odchylka ~" + std::to_string(km_i) + " km) — přidáno do chyb";
+                        break;
+                    case AnswerGrade::Wrong:
+                        api_.gtk_style_context_add_class(bctx, "grade-wrong");
+                        fb = "✗ Vedle! (odchylka ~" + std::to_string(km_i) + " km) — přidáno do chyb";
+                        break;
+                    case AnswerGrade::Skipped:
+                        api_.gtk_style_context_add_class(bctx, "grade-close");
+                        fb = "→ Přeskočeno — správná poloha je zvýrazněna na mapě";
+                        break;
+                    default:
+                        break;
+                }
+                api_.gtk_label_set_text(feedback_lbl_, fb.c_str());
+                api_.gtk_widget_show(next_btn_);
+                api_.gtk_widget_set_sensitive(skip_btn_, 0);
+                api_.gtk_widget_set_sensitive(hint_btn_, 0);
+            }
         }
     }
 
-    // Progress bar & stats
+    if (show_choices) api_.gtk_widget_show(choices_bar_);
+    else api_.gtk_widget_hide(choices_bar_);
+
+    // Progress bar & stats (including mastered count in current filtered pool)
     double frac = engine_.queue.empty() ? 0.0 :
         static_cast<double>(engine_.total_answered) / static_cast<double>(engine_.queue.size());
     api_.gtk_progress_bar_set_fraction(progress_bar_, std::clamp(frac, 0.0, 1.0));
     std::string ptxt = std::to_string(engine_.total_answered) + " / " + std::to_string(engine_.queue.size());
     api_.gtk_progress_bar_set_text(progress_bar_, ptxt.c_str());
+
+    int mastered_cnt = 0;
+    for (const auto* it : engine_.pool) {
+        if (mastery_bucket(progress_.get(engine_.region, it->category, it->name)) == MasteryBucket::Mastered) {
+            mastered_cnt++;
+        }
+    }
 
     std::ostringstream st;
     st << "Správně: " << engine_.correct_count << " / " << engine_.total_answered;
@@ -775,18 +966,18 @@ void MistopisApp::refresh_ui() {
         st << " (" << std::fixed << std::setprecision(0) << engine_.accuracy_pct() << " %)";
     }
     st << "\nSérie: " << engine_.streak << "  (rekord: " << engine_.best_streak << ")"
-       << "\nChyb k procvičení: " << engine_.mistakes.size();
+       << "\nZvládnuto v mapě: " << mastered_cnt << " / " << engine_.pool.size();
     api_.gtk_label_set_text(stats_lbl_, st.str().c_str());
 
     std::string mbtn = "Procvičit chyby (" + std::to_string(engine_.mistakes.size()) + ")";
     api_.gtk_button_set_label(mistakes_btn_, mbtn.c_str());
-    api_.gtk_widget_set_sensitive(mistakes_btn_, (!engine_.mistakes.empty() && engine_.mode == AppMode::Quiz) ? 1 : 0);
+    api_.gtk_widget_set_sensitive(mistakes_btn_,
+        (!engine_.mistakes.empty() && engine_.mode != AppMode::Study) ? 1 : 0);
 
     if (canvas_) api_.gtk_widget_queue_draw(canvas_);
 }
 
 void MistopisApp::draw_pin(gtk3::cairo_t* cr, double x, double y, RGB fill, double radius) {
-    // White outer border for contrast on any map line
     api_.cairo_new_path(cr);
     api_.cairo_arc(cr, x, y, radius + 2.5, 0.0, 2.0 * kPi);
     api_.cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.95);
@@ -817,18 +1008,15 @@ void MistopisApp::draw_label_pill(gtk3::cairo_t* cr, double cx, double cy, const
     double bx = cx - bw * 0.5;
     double by = cy - bh - 14.0;
 
-    // Keep pill inside canvas bounds
     if (by < 8.0) by = cy + 14.0;
     bx = std::clamp(bx, 8.0, std::max(8.0, canvas_w - bw - 8.0));
     by = std::clamp(by, 8.0, std::max(8.0, canvas_h - bh - 8.0));
 
-    // Drop shadow
     api_.cairo_new_path(cr);
     api_.cairo_rectangle(cr, bx + 2.0, by + 2.0, bw, bh);
     api_.cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.25);
     api_.cairo_fill(cr);
 
-    // Background pill
     api_.cairo_new_path(cr);
     api_.cairo_rectangle(cr, bx, by, bw, bh);
     api_.cairo_set_source_rgba(cr, bg.r, bg.g, bg.b, 0.94);
@@ -837,7 +1025,6 @@ void MistopisApp::draw_label_pill(gtk3::cairo_t* cr, double cx, double cy, const
     api_.cairo_set_line_width(cr, 1.5);
     api_.cairo_stroke(cr);
 
-    // Text
     api_.cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
     api_.cairo_move_to(cr, bx + pad_x, by + pad_y);
     api_.pango_cairo_show_layout(cr, layout);
@@ -867,7 +1054,6 @@ void MistopisApp::draw_item_geometry(gtk3::cairo_t* cr, const GeoItem& item, con
             api_.cairo_stroke(cr);
         }
 
-        // White halo
         api_.cairo_new_path(cr);
         for (size_t i = 0; i < item.points.size(); ++i) {
             double px = mr.x + item.points[i].u * mr.w;
@@ -879,7 +1065,6 @@ void MistopisApp::draw_item_geometry(gtk3::cairo_t* cr, const GeoItem& item, con
         api_.cairo_set_line_width(cr, emphasize ? 9.0 : 5.5);
         api_.cairo_stroke(cr);
 
-        // Colored core line
         api_.cairo_new_path(cr);
         for (size_t i = 0; i < item.points.size(); ++i) {
             double px = mr.x + item.points[i].u * mr.w;
@@ -912,7 +1097,6 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
     int cw = api_.gtk_widget_get_allocated_width(canvas_);
     int ch = api_.gtk_widget_get_allocated_height(canvas_);
 
-    // Soft neutral canvas backdrop
     api_.cairo_set_source_rgb(cr, 0.89, 0.91, 0.94);
     api_.cairo_rectangle(cr, 0, 0, cw, ch);
     api_.cairo_fill(cr);
@@ -922,12 +1106,10 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
 
     DrawRect mr = compute_map_rect(cw, ch);
 
-    // Subtle paper drop shadow around map
     api_.cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.12);
     api_.cairo_rectangle(cr, mr.x + 3, mr.y + 3, mr.w, mr.h);
     api_.cairo_fill(cr);
 
-    // Draw the blind map image
     api_.cairo_save(cr);
     api_.cairo_translate(cr, mr.x, mr.y);
     api_.cairo_scale(cr, mr.w / m.width, mr.h / m.height);
@@ -936,7 +1118,6 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
     api_.cairo_paint(cr);
     api_.cairo_restore(cr);
 
-    // Crisp border around map
     api_.cairo_set_source_rgb(cr, 0.58, 0.64, 0.72);
     api_.cairo_set_line_width(cr, 1.5);
     api_.cairo_rectangle(cr, mr.x, mr.y, mr.w, mr.h);
@@ -944,7 +1125,6 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
 
     double tol_mult = difficulty_multiplier(engine_.difficulty);
 
-    // Clip overlays to canvas
     api_.cairo_save(cr);
     api_.cairo_rectangle(cr, 0, 0, cw, ch);
     api_.cairo_clip(cr);
@@ -953,76 +1133,105 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
         std::string fq = fold_czech(study_query_);
         int match_count = 0;
         const GeoItem* single_match = nullptr;
+        auto item_col = [&](const GeoItem& it) {
+            if (study_heatmap_) {
+                return mastery_color(mastery_bucket(progress_.get(engine_.region, it.category, it.name)));
+            }
+            return category_color(it.category);
+        };
+
         for (const auto* item : engine_.pool) {
             if (!matches_query(item->name, fq)) continue;
             match_count++;
             single_match = item;
             bool is_hov = (item == hovered_study_item_);
-            RGB col = category_color(item->category);
-            draw_item_geometry(cr, *item, mr, col, tol_mult, is_hov, is_hov);
+            draw_item_geometry(cr, *item, mr, item_col(*item), tol_mult, is_hov, is_hov);
         }
-        // Always show label for hovered item (or if search narrowed down to <= 8 items!)
         if (!fq.empty() && match_count > 0 && match_count <= 8) {
             for (const auto* item : engine_.pool) {
                 if (!matches_query(item->name, fq) || item->points.empty()) continue;
-                const auto& pt = item->points[item->points.size() / 2];
-                double lx = mr.x + pt.u * mr.w;
-                double ly = mr.y + pt.v * mr.h;
-                draw_label_pill(cr, lx, ly, item->name, category_color(item->category), cw, ch, 11.0);
+                GeoPoint pt = item->anchor_point();
+                draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h,
+                                item->name, item_col(*item), cw, ch, 11.0);
             }
         }
         if (hovered_study_item_ && !hovered_study_item_->points.empty()) {
-            const auto& pt = hovered_study_item_->points[hovered_study_item_->points.size() / 2];
-            double lx = mr.x + pt.u * mr.w;
-            double ly = mr.y + pt.v * mr.h;
+            GeoPoint pt = hovered_study_item_->anchor_point();
             std::string lbl = hovered_study_item_->name + "  •  " + category_name(hovered_study_item_->category);
-            draw_label_pill(cr, lx, ly, lbl, category_color(hovered_study_item_->category), cw, ch, 12.5);
-        } else if (match_count == 1 && single_match && !single_match->points.empty()) {
-            const auto& pt = single_match->points[single_match->points.size() / 2];
-            draw_item_geometry(cr, *single_match, mr, category_color(single_match->category), tol_mult, true, true);
             draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h,
-                            single_match->name, category_color(single_match->category), cw, ch, 12.5);
+                            lbl, item_col(*hovered_study_item_), cw, ch, 12.5);
+        } else if (match_count == 1 && single_match && !single_match->points.empty()) {
+            GeoPoint pt = single_match->anchor_point();
+            RGB c = item_col(*single_match);
+            draw_item_geometry(cr, *single_match, mr, c, tol_mult, true, true);
+            draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h,
+                            single_match->name, c, cw, ch, 12.5);
         }
-    } else if (engine_.awaiting_next && engine_.current_item()) {
+    } else if (engine_.mode == AppMode::ReverseQuiz && engine_.current_item()) {
         const GeoItem* item = engine_.current_item();
-        RGB target_col = {0.06, 0.65, 0.35}; // vivid green for correct target
-        if (engine_.last_grade == AnswerGrade::Skipped) {
-            target_col = {0.15, 0.45, 0.88};
+        RGB col = {0.15, 0.45, 0.90};
+        if (engine_.awaiting_next) {
+            col = (engine_.last_grade == AnswerGrade::Correct) ? RGB{0.06, 0.65, 0.35} : RGB{0.86, 0.16, 0.16};
+        }
+        draw_item_geometry(cr, *item, mr, col, tol_mult, true, true);
+        if (engine_.awaiting_next) {
+            GeoPoint pt = item->anchor_point();
+            draw_label_pill(cr, mr.x + pt.u * mr.w, mr.y + pt.v * mr.h, item->name, col, cw, ch, 12.5);
+        }
+    } else if (engine_.mode == AppMode::Quiz) {
+        // Draw active hint region before answering
+        if (!engine_.awaiting_next && engine_.hint_active) {
+            double hx = mr.x + engine_.hint_center.u * mr.w;
+            double hy = mr.y + engine_.hint_center.v * mr.h;
+            double hr = engine_.hint_radius_w * mr.w;
+            api_.cairo_new_path(cr);
+            api_.cairo_arc(cr, hx, hy, hr, 0.0, 2.0 * kPi);
+            api_.cairo_set_source_rgba(cr, 0.96, 0.62, 0.04, 0.14);
+            api_.cairo_fill_preserve(cr);
+            double dashes[2] = {8.0, 6.0};
+            api_.cairo_set_dash(cr, dashes, 2, 0.0);
+            api_.cairo_set_source_rgba(cr, 0.85, 0.47, 0.02, 0.85);
+            api_.cairo_set_line_width(cr, 2.5);
+            api_.cairo_stroke(cr);
+            api_.cairo_set_dash(cr, nullptr, 0, 0.0);
         }
 
-        // Draw correct target with tolerance ring
-        draw_item_geometry(cr, *item, mr, target_col, tol_mult, true, true);
-
-        // Draw user's click & dashed connecting line if clicked
-        if (engine_.has_last_click) {
-            double cx = mr.x + engine_.last_click.u * mr.w;
-            double cy = mr.y + engine_.last_click.v * mr.h;
-            double tx = mr.x + engine_.last_nearest.u * mr.w;
-            double ty = mr.y + engine_.last_nearest.v * mr.h;
-
-            RGB click_col = {0.86, 0.16, 0.16};
-            if (engine_.last_grade == AnswerGrade::Correct) click_col = {0.05, 0.58, 0.30};
-            else if (engine_.last_grade == AnswerGrade::Close) click_col = {0.88, 0.54, 0.05};
-
-            if (engine_.last_grade != AnswerGrade::Correct) {
-                double dashes[2] = {7.0, 5.0};
-                api_.cairo_set_dash(cr, dashes, 2, 0.0);
-                api_.cairo_set_source_rgba(cr, click_col.r, click_col.g, click_col.b, 0.85);
-                api_.cairo_set_line_width(cr, 2.5);
-                api_.cairo_move_to(cr, cx, cy);
-                api_.cairo_line_to(cr, tx, ty);
-                api_.cairo_stroke(cr);
-                api_.cairo_set_dash(cr, nullptr, 0, 0.0);
+        if (engine_.awaiting_next && engine_.current_item()) {
+            const GeoItem* item = engine_.current_item();
+            RGB target_col = {0.06, 0.65, 0.35};
+            if (engine_.last_grade == AnswerGrade::Skipped) {
+                target_col = {0.15, 0.45, 0.88};
             }
 
-            // Crosshair + pin at user's click
-            draw_pin(cr, cx, cy, click_col, 6.0);
-        }
+            draw_item_geometry(cr, *item, mr, target_col, tol_mult, true, true);
 
-        // Draw crisp label pill at the target
-        double lx = mr.x + engine_.last_nearest.u * mr.w;
-        double ly = mr.y + engine_.last_nearest.v * mr.h;
-        draw_label_pill(cr, lx, ly, item->name, target_col, cw, ch, 12.5);
+            if (engine_.has_last_click) {
+                double cx = mr.x + engine_.last_click.u * mr.w;
+                double cy = mr.y + engine_.last_click.v * mr.h;
+                double tx = mr.x + engine_.last_nearest.u * mr.w;
+                double ty = mr.y + engine_.last_nearest.v * mr.h;
+
+                RGB click_col = {0.86, 0.16, 0.16};
+                if (engine_.last_grade == AnswerGrade::Correct) click_col = {0.05, 0.58, 0.30};
+                else if (engine_.last_grade == AnswerGrade::Close) click_col = {0.88, 0.54, 0.05};
+
+                if (engine_.last_grade != AnswerGrade::Correct) {
+                    double dashes[2] = {7.0, 5.0};
+                    api_.cairo_set_dash(cr, dashes, 2, 0.0);
+                    api_.cairo_set_source_rgba(cr, click_col.r, click_col.g, click_col.b, 0.85);
+                    api_.cairo_set_line_width(cr, 2.5);
+                    api_.cairo_move_to(cr, cx, cy);
+                    api_.cairo_line_to(cr, tx, ty);
+                    api_.cairo_stroke(cr);
+                    api_.cairo_set_dash(cr, nullptr, 0, 0.0);
+                }
+                draw_pin(cr, cx, cy, click_col, 6.0);
+            }
+
+            double lx = mr.x + engine_.last_nearest.u * mr.w;
+            double ly = mr.y + engine_.last_nearest.v * mr.h;
+            draw_label_pill(cr, lx, ly, item->name, target_col, cw, ch, 12.5);
+        }
     }
 
     api_.cairo_restore(cr);
@@ -1032,12 +1241,12 @@ void MistopisApp::draw_canvas(gtk3::cairo_t* cr) {
 
 void MistopisApp::cb_destroy(gtk3::GtkWidget*, void* data) {
     auto* self = static_cast<MistopisApp*>(data);
+    self->progress_.save(self->progress_path_);
     self->api_.gtk_main_quit();
 }
 
 gtk3::gboolean MistopisApp::cb_draw(gtk3::GtkWidget*, gtk3::cairo_t* cr, void* data) {
-    auto* self = static_cast<MistopisApp*>(data);
-    self->draw_canvas(cr);
+    static_cast<MistopisApp*>(data)->draw_canvas(cr);
     return 0;
 }
 
@@ -1070,16 +1279,17 @@ gtk3::gboolean MistopisApp::cb_button_release(gtk3::GtkWidget*, gtk3::GdkEvent* 
     self->pointer_down_ = false;
     self->is_dragging_ = false;
 
-    if (btn == 1 && !was_drag && self->engine_.mode == AppMode::Quiz) {
+    if (btn == 1 && !was_drag && self->engine_.mode != AppMode::Study) {
         if (self->engine_.awaiting_next) {
             self->engine_.next_question();
             self->refresh_ui();
-        } else if (!self->engine_.finished && self->engine_.current_item()) {
+        } else if (self->engine_.mode == AppMode::Quiz && !self->engine_.finished && self->engine_.current_item()) {
             double u = 0.0, v = 0.0;
             if (self->widget_to_norm(x, y, u, v)) {
                 const auto& m = self->current_map();
                 double aspect = static_cast<double>(m.height) / static_cast<double>(m.width);
                 self->engine_.submit_click(u, v, aspect);
+                self->record_last_answer();
                 self->refresh_ui();
             }
         }
@@ -1120,7 +1330,7 @@ gtk3::gboolean MistopisApp::cb_motion(gtk3::GtkWidget*, gtk3::GdkEvent* ev, void
             int cw = self->api_.gtk_widget_get_allocated_width(self->canvas_);
             int ch = self->api_.gtk_widget_get_allocated_height(self->canvas_);
             DrawRect mr = self->compute_map_rect(cw, ch);
-            double thresh_w = 18.0 / std::max(1.0, mr.w); // 18px screen hit radius
+            double thresh_w = 18.0 / std::max(1.0, mr.w);
             double best_d = thresh_w;
             std::string fq = fold_czech(self->study_query_);
             for (const auto* it : self->engine_.pool) {
@@ -1132,9 +1342,11 @@ gtk3::gboolean MistopisApp::cb_motion(gtk3::GtkWidget*, gtk3::GdkEvent* ev, void
                 }
             }
         }
+        // Fix Bug 4: lightweight hover update without full sidebar relayout
         if (best_item != self->hovered_study_item_) {
             self->hovered_study_item_ = best_item;
-            self->refresh_ui();
+            self->update_study_hover_label();
+            self->api_.gtk_widget_queue_draw(self->canvas_);
         }
     }
     return 0;
@@ -1145,7 +1357,8 @@ gtk3::gboolean MistopisApp::cb_leave(gtk3::GtkWidget*, gtk3::GdkEvent*, void* da
     self->has_hover_ = false;
     if (self->hovered_study_item_) {
         self->hovered_study_item_ = nullptr;
-        self->refresh_ui();
+        self->update_study_hover_label();
+        self->api_.gtk_widget_queue_draw(self->canvas_);
     }
     return 0;
 }
@@ -1177,7 +1390,6 @@ gtk3::gboolean MistopisApp::cb_scroll(gtk3::GtkWidget*, gtk3::GdkEvent* ev, void
 
 gtk3::gboolean MistopisApp::cb_key_press(gtk3::GtkWidget*, gtk3::GdkEvent* ev, void* data) {
     auto* self = static_cast<MistopisApp*>(data);
-    // Do not hijack keys while typing in Study search entry
     if (self->study_search_entry_ && self->api_.gtk_widget_has_focus(self->study_search_entry_)) {
         return 0;
     }
@@ -1185,16 +1397,35 @@ gtk3::gboolean MistopisApp::cb_key_press(gtk3::GtkWidget*, gtk3::GdkEvent* ev, v
     if (!self->api_.gdk_event_get_keyval(ev, &kv)) return 0;
 
     if (kv == gtk3::GDK_KEY_space || kv == gtk3::GDK_KEY_Return || kv == gtk3::GDK_KEY_KP_Enter) {
-        if (self->engine_.mode == AppMode::Quiz && self->engine_.awaiting_next) {
+        if (self->engine_.mode != AppMode::Study && self->engine_.awaiting_next) {
             self->engine_.next_question();
             self->refresh_ui();
             return 1;
         }
-    } else if (kv == gtk3::GDK_KEY_n || kv == gtk3::GDK_KEY_N) {
+    } else if (kv == gtk3::GDK_KEY_h || kv == gtk3::GDK_KEY_H) {
         if (self->engine_.mode == AppMode::Quiz && !self->engine_.awaiting_next && !self->engine_.finished) {
-            self->engine_.skip_current();
+            const auto& m = self->current_map();
+            double aspect = static_cast<double>(m.height) / static_cast<double>(m.width);
+            self->engine_.request_hint(aspect);
             self->refresh_ui();
             return 1;
+        }
+    } else if (kv == gtk3::GDK_KEY_n || kv == gtk3::GDK_KEY_N) {
+        if (self->engine_.mode != AppMode::Study && !self->engine_.awaiting_next && !self->engine_.finished) {
+            self->engine_.skip_current();
+            self->record_last_answer();
+            self->refresh_ui();
+            return 1;
+        }
+    } else if (kv >= gtk3::GDK_KEY_1 && kv <= gtk3::GDK_KEY_4) {
+        if (self->engine_.mode == AppMode::ReverseQuiz && !self->engine_.awaiting_next && !self->engine_.finished) {
+            int idx = static_cast<int>(kv - gtk3::GDK_KEY_1);
+            if (static_cast<size_t>(idx) < self->engine_.choices.size()) {
+                self->engine_.submit_choice(idx);
+                self->record_last_answer();
+                self->refresh_ui();
+                return 1;
+            }
         }
     } else if (kv == gtk3::GDK_KEY_r || kv == gtk3::GDK_KEY_R) {
         self->reset_view();
@@ -1218,7 +1449,15 @@ void MistopisApp::cb_region_clicked(gtk3::GtkWidget* w, void* data) {
     if (self->updating_ui_) return;
     for (int i = 0; i < 3; ++i) {
         if (self->region_btns_[i] == w) {
-            self->select_region(static_cast<Region>(i));
+            Region target = static_cast<Region>(i);
+            // Fix Bug 2: clicking already-active region must NOT reset the quiz
+            if (target == self->engine_.region) {
+                self->updating_ui_ = true;
+                self->api_.gtk_toggle_button_set_active(w, 1);
+                self->updating_ui_ = false;
+                return;
+            }
+            self->select_region(target);
             return;
         }
     }
@@ -1238,15 +1477,39 @@ void MistopisApp::cb_no_cats(gtk3::GtkWidget*, void* data) {
     static_cast<MistopisApp*>(data)->set_all_filters(false);
 }
 
-void MistopisApp::cb_mode_quiz(gtk3::GtkWidget*, void* data) {
+void MistopisApp::cb_mode_quiz(gtk3::GtkWidget* w, void* data) {
     auto* self = static_cast<MistopisApp*>(data);
     if (self->updating_ui_) return;
+    if (self->engine_.mode == AppMode::Quiz) {
+        self->updating_ui_ = true;
+        self->api_.gtk_toggle_button_set_active(w, 1);
+        self->updating_ui_ = false;
+        return;
+    }
     self->select_mode(AppMode::Quiz);
 }
 
-void MistopisApp::cb_mode_study(gtk3::GtkWidget*, void* data) {
+void MistopisApp::cb_mode_reverse(gtk3::GtkWidget* w, void* data) {
     auto* self = static_cast<MistopisApp*>(data);
     if (self->updating_ui_) return;
+    if (self->engine_.mode == AppMode::ReverseQuiz) {
+        self->updating_ui_ = true;
+        self->api_.gtk_toggle_button_set_active(w, 1);
+        self->updating_ui_ = false;
+        return;
+    }
+    self->select_mode(AppMode::ReverseQuiz);
+}
+
+void MistopisApp::cb_mode_study(gtk3::GtkWidget* w, void* data) {
+    auto* self = static_cast<MistopisApp*>(data);
+    if (self->updating_ui_) return;
+    if (self->engine_.mode == AppMode::Study) {
+        self->updating_ui_ = true;
+        self->api_.gtk_toggle_button_set_active(w, 1);
+        self->updating_ui_ = false;
+        return;
+    }
     self->select_mode(AppMode::Study);
 }
 
@@ -1254,7 +1517,29 @@ void MistopisApp::cb_search_changed(gtk3::GtkWidget*, void* data) {
     auto* self = static_cast<MistopisApp*>(data);
     const char* txt = self->api_.gtk_entry_get_text(self->study_search_entry_);
     self->study_query_ = txt ? txt : "";
+
+    // Auto-center if search narrows down to a single item
+    std::string fq = fold_czech(self->study_query_);
+    if (!fq.empty()) {
+        int matches = 0;
+        const GeoItem* single = nullptr;
+        for (const auto* it : self->engine_.pool) {
+            if (matches_query(it->name, fq)) {
+                matches++;
+                single = it;
+            }
+        }
+        if (matches == 1 && single) {
+            self->center_on_item(*single, 2.2);
+        }
+    }
     self->refresh_ui();
+}
+
+void MistopisApp::cb_heatmap_toggled(gtk3::GtkWidget*, void* data) {
+    auto* self = static_cast<MistopisApp*>(data);
+    self->study_heatmap_ = self->api_.gtk_toggle_button_get_active(self->study_heatmap_chk_) != 0;
+    self->api_.gtk_widget_queue_draw(self->canvas_);
 }
 
 void MistopisApp::cb_diff_changed(gtk3::GtkWidget*, void* data) {
@@ -1266,6 +1551,27 @@ void MistopisApp::cb_diff_changed(gtk3::GtkWidget*, void* data) {
     }
 }
 
+void MistopisApp::cb_round_changed(gtk3::GtkWidget*, void* data) {
+    auto* self = static_cast<MistopisApp*>(data);
+    int idx = self->api_.gtk_combo_box_get_active(self->round_combo_);
+    static constexpr int limits[4] = {0, 10, 20, 50};
+    if (idx >= 0 && idx < 4) {
+        self->engine_.round_limit = limits[idx];
+        self->restart_quiz(false);
+    }
+}
+
+void MistopisApp::cb_repeat_toggled(gtk3::GtkWidget*, void* data) {
+    auto* self = static_cast<MistopisApp*>(data);
+    self->engine_.repeat_mistakes_in_round = self->api_.gtk_toggle_button_get_active(self->repeat_chk_) != 0;
+}
+
+void MistopisApp::cb_smart_toggled(gtk3::GtkWidget*, void* data) {
+    auto* self = static_cast<MistopisApp*>(data);
+    self->engine_.smart_order = self->api_.gtk_toggle_button_get_active(self->smart_chk_) != 0;
+    self->restart_quiz(false);
+}
+
 void MistopisApp::cb_restart(gtk3::GtkWidget*, void* data) {
     static_cast<MistopisApp*>(data)->restart_quiz(false);
 }
@@ -1274,9 +1580,18 @@ void MistopisApp::cb_drill_mistakes(gtk3::GtkWidget*, void* data) {
     static_cast<MistopisApp*>(data)->restart_quiz(true);
 }
 
+void MistopisApp::cb_hint(gtk3::GtkWidget*, void* data) {
+    auto* self = static_cast<MistopisApp*>(data);
+    const auto& m = self->current_map();
+    double aspect = static_cast<double>(m.height) / static_cast<double>(m.width);
+    self->engine_.request_hint(aspect);
+    self->refresh_ui();
+}
+
 void MistopisApp::cb_skip(gtk3::GtkWidget*, void* data) {
     auto* self = static_cast<MistopisApp*>(data);
     self->engine_.skip_current();
+    self->record_last_answer();
     self->refresh_ui();
 }
 
@@ -1284,6 +1599,18 @@ void MistopisApp::cb_next(gtk3::GtkWidget*, void* data) {
     auto* self = static_cast<MistopisApp*>(data);
     self->engine_.next_question();
     self->refresh_ui();
+}
+
+void MistopisApp::cb_choice_clicked(gtk3::GtkWidget* w, void* data) {
+    auto* self = static_cast<MistopisApp*>(data);
+    for (size_t i = 0; i < 4; ++i) {
+        if (self->choice_btns_[i] == w) {
+            self->engine_.submit_choice(static_cast<int>(i));
+            self->record_last_answer();
+            self->refresh_ui();
+            return;
+        }
+    }
 }
 
 void MistopisApp::cb_zoom_in(gtk3::GtkWidget*, void* data) {

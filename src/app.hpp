@@ -2,8 +2,10 @@
 
 #include "gtk3_dyn.hpp"
 #include "model.hpp"
+#include "progress.hpp"
 
 #include <array>
+#include <filesystem>
 #include <string>
 
 namespace mistopis {
@@ -25,12 +27,14 @@ private:
 
     gtk3::Api api_;
     std::string assets_dir_;
+    std::filesystem::path progress_path_;
+    ProgressStore progress_;
     QuizEngine engine_;
     std::array<MapSurface, 3> maps_{};
 
     // Viewport state (map zoom & pan)
     double zoom_ = 1.0;
-    double pan_x_ = 0.0; // in widget pixels relative to centered image
+    double pan_x_ = 0.0;
     double pan_y_ = 0.0;
 
     // Mouse interaction state
@@ -46,8 +50,8 @@ private:
     bool has_hover_ = false;
     const GeoItem* hovered_study_item_ = nullptr;
     std::string study_query_;
+    bool study_heatmap_ = false;
 
-    // Suppress recursive signal callbacks during programmatic updates
     bool updating_ui_ = false;
 
     // GTK widgets
@@ -58,10 +62,16 @@ private:
     std::array<gtk3::GtkWidget*, static_cast<size_t>(Category::Count)> cat_checks_{};
 
     gtk3::GtkWidget* mode_quiz_btn_ = nullptr;
+    gtk3::GtkWidget* mode_reverse_btn_ = nullptr;
     gtk3::GtkWidget* mode_study_btn_ = nullptr;
-    gtk3::GtkWidget* study_search_box_ = nullptr;
+    gtk3::GtkWidget* study_controls_box_ = nullptr;
     gtk3::GtkWidget* study_search_entry_ = nullptr;
+    gtk3::GtkWidget* study_heatmap_chk_ = nullptr;
+
     gtk3::GtkWidget* diff_combo_ = nullptr;
+    gtk3::GtkWidget* round_combo_ = nullptr;
+    gtk3::GtkWidget* repeat_chk_ = nullptr;
+    gtk3::GtkWidget* smart_chk_ = nullptr;
 
     gtk3::GtkWidget* prompt_banner_ = nullptr;
     gtk3::GtkWidget* prompt_title_lbl_ = nullptr;
@@ -69,40 +79,42 @@ private:
     gtk3::GtkWidget* feedback_lbl_ = nullptr;
     gtk3::GtkWidget* next_btn_ = nullptr;
 
+    gtk3::GtkWidget* choices_bar_ = nullptr;
+    std::array<gtk3::GtkWidget*, 4> choice_btns_{};
+
     gtk3::GtkWidget* progress_bar_ = nullptr;
     gtk3::GtkWidget* stats_lbl_ = nullptr;
     gtk3::GtkWidget* mistakes_btn_ = nullptr;
+    gtk3::GtkWidget* hint_btn_ = nullptr;
     gtk3::GtkWidget* skip_btn_ = nullptr;
     gtk3::GtkWidget* restart_btn_ = nullptr;
     gtk3::GtkWidget* zoom_lbl_ = nullptr;
 
-    // Setup & helpers
     void apply_css();
     bool load_maps();
     void build_ui();
     const MapSurface& current_map() const;
 
-    // Coordinate conversion between canvas widget pixels and normalized map [0,1]x[0,1]
     struct DrawRect {
         double x, y, w, h;
     };
     DrawRect compute_map_rect(int canvas_w, int canvas_h) const;
     bool widget_to_norm(double wx, double wy, double& u, double& v) const;
-    void norm_to_widget(double u, double v, double& wx, double& wy) const;
     void clamp_pan();
     void reset_view();
     void zoom_at(double factor, double anchor_x, double anchor_y);
+    void center_on_item(const GeoItem& item, double target_zoom);
 
-    // State updates
     void select_region(Region r);
     void select_mode(AppMode m);
     void on_filters_changed();
     void set_all_filters(bool enabled);
     void restart_quiz(bool only_mistakes);
+    void record_last_answer();
     void refresh_ui();
+    void update_study_hover_label();
     void update_category_labels();
 
-    // Drawing
     void draw_canvas(gtk3::cairo_t* cr);
     void draw_item_geometry(gtk3::cairo_t* cr, const GeoItem& item, const DrawRect& mr,
                             RGB col, double tol_mult, bool show_tol_ring, bool emphasize);
@@ -125,13 +137,20 @@ private:
     static void cb_all_cats(gtk3::GtkWidget*, void* data);
     static void cb_no_cats(gtk3::GtkWidget*, void* data);
     static void cb_mode_quiz(gtk3::GtkWidget*, void* data);
+    static void cb_mode_reverse(gtk3::GtkWidget*, void* data);
     static void cb_mode_study(gtk3::GtkWidget*, void* data);
     static void cb_search_changed(gtk3::GtkWidget*, void* data);
+    static void cb_heatmap_toggled(gtk3::GtkWidget*, void* data);
     static void cb_diff_changed(gtk3::GtkWidget*, void* data);
+    static void cb_round_changed(gtk3::GtkWidget*, void* data);
+    static void cb_repeat_toggled(gtk3::GtkWidget*, void* data);
+    static void cb_smart_toggled(gtk3::GtkWidget*, void* data);
     static void cb_restart(gtk3::GtkWidget*, void* data);
     static void cb_drill_mistakes(gtk3::GtkWidget*, void* data);
+    static void cb_hint(gtk3::GtkWidget*, void* data);
     static void cb_skip(gtk3::GtkWidget*, void* data);
     static void cb_next(gtk3::GtkWidget*, void* data);
+    static void cb_choice_clicked(gtk3::GtkWidget* w, void* data);
     static void cb_zoom_in(gtk3::GtkWidget*, void* data);
     static void cb_zoom_out(gtk3::GtkWidget*, void* data);
     static void cb_zoom_reset(gtk3::GtkWidget*, void* data);
